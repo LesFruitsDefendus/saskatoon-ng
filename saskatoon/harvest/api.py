@@ -1,6 +1,12 @@
+import csv
+
+from typing import Any, Callable
+
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.http import HttpResponseRedirect
+from django.core.cache import cache
+from django.db.models import Count, F, Q, Sum
+from django.http import HttpResponse, HttpResponseRedirect
 from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
 from django_filters.rest_framework import DjangoFilterBackend
@@ -356,18 +362,89 @@ class StatsView(LoginRequiredMixin, generics.ListAPIView[Harvest]):
     queryset = Harvest.objects.filter(status=Harvest.Status.SUCCEEDED)
     filterset_class = StatsFilter
 
-    def list(self, request, *args, **kwargs):
+    def get(self, request, *args, **kwargs):
+        data = self.get_stats()
+        cache.set(self.stats_cache_key(), data, 600)
+        if not data["highlights"]["total_harvests"]:
+            messages.error(request, _("No harvests found for the selected season(s)"))
+        return Response(data)
+
+    def stats_cache_key(self):
+        season = self.request.query_params.get("season") or "all"
+        return f"stats:{season}:{self.request.LANGUAGE_CODE}"
+
+    def get_stats(self):
+        request = self.request
         harvests = self.filter_queryset(self.get_queryset())
 
         if not harvests.exists():
             messages.error(request, _("No harvests found for the selected season(s)"))
 
-        stats = Stats(harvests, lang=request.LANGUAGE_CODE)
+        stat_tables: list[tuple[str, Callable[..., Any], Any]] = [
+            ("fruits", self.per_fruit, FruitRowSerializer),
+            ("neighborhoods", self.per_neighborhood, NeighborhoodRowSerializer),
+            ("beneficiaries", self.per_beneficiary, BeneficiaryRowSerializer),
+            ("pickers", self.per_picker, PickerRowSerializer),
+        ]
 
-        return Response(
+        data = {
+            "season": request.query_params.get("season"),
+            "seasons": [c[0] for c in Harvest.SEASON_CHOICES],
+            "highlights": HighlightsSerializer(self.highlights(harvests, yields)).data,
+        }
+        for name, build, serializer in stat_tables:
+            data[name] = serializer(build(harvests, yields), many=True).data
+
+        return Response(data)
+
+    def highlights(self, harvests, yields):
+        return {
+            "total_harvests": harvests.count(),
+            "total_weight": yields.aggregate(w=WEIGHT)["w"] or 0,
+            "total_pickers": yields.values("recipient").distinct().count(),
+            "total_beneficiaries": Organization.objects.filter(
+                pk__in=yields.values("recipient")
+            ).count(),
+        }
+        data = StatsSerializer(stats).data
+        data["seasons"] = [c[0] for c in Harvest.SEASON_CHOICES]
+        return data
+
+    def per_fruit(self, harvests, yields, lang="fr"):
+        lang = self.request.LANGUAGE_CODE
+        weights = {
+            r["tree"]: r["weight"]
+            for r in yields.values("tree").annotate(weight=WEIGHT).order_by()
+        }
+        # harvests whose trees include the fruit, yielded or not
+        counts = dict(harvests.values_list("trees").annotate(n=Count("id")).order_by())
+        return [
             {
                 "season": request.query_params.get("season"),
                 "seasons": [c[0] for c in Harvest.SEASON_CHOICES],
                 **StatsSerializer(stats).data,
             }
-        )
+            for p in Person.objects.filter(pk__in=ids).order_by("first_name")
+        ]
+
+
+class StatsExportView(StatsView):
+    """Exports the stats page tables as one stacked CSV"""
+
+    def get(self, request, *args, **kwargs):
+        data = cache.get(self.stats_cache_key()) or self.get_stats()
+        is_french = request.LANGUAGE_CODE == "fr"
+        season = data.get("season") or ("cumulatif" if is_french else "cumulative")
+        prefix = "recoltes" if is_french else "harvest"
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = f'attachment; filename="{prefix}_{season}.csv"'
+        response.write("\ufeff")
+
+        writer = csv.writer(response)
+        for table in data["tables"]:
+            writer.writerow([table["title"]])
+            writer.writerow(table["headers"])
+            writer.writerows(table["rows"])
+            writer.writerow([])
+
+        return response
