@@ -132,5 +132,6 @@ urlpatterns = [
         name='property-thanks',
     ),
     path('stats/', api.StatsView.as_view(), name='statistics'),
+    path('statistics/export/', api.StatsExportView.as_view(), name='statistics-export'),
     path('set-weight-unit/<str:unit>/', views.set_weight_unit, name='set-weight-unit'),
 ] + router.urls

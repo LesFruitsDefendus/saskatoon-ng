@@ -132,6 +132,7 @@ msgid "Tree type"
 msgstr "Type d'arbre"
 
 #: harvest/filters.py:69 harvest/filters.py:148 harvest/models.py:326
+#: harvest/serializers.py:716
 msgid "Borough"
 msgstr "Arrondissement"
 
