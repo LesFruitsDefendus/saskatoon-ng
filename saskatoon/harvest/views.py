@@ -698,10 +698,12 @@ def property_create_orphans(request, id):
 
 
 class PropertyImageCreateView(
-    LoginRequiredMixin,
+    PermissionRequiredMixin,
     View,
 ):
     """Create a new image for a property."""
+
+    permission_required = 'harvest.add_propertyimage'
 
     def post(self, request, pid):
         property_obj = get_object_or_404(Property, pk=pid)
@@ -716,7 +718,7 @@ class PropertyImageCreateView(
             messages.success(request, _("Image uploaded successfully!"))
 
             return redirect(
-                f"{reverse('property-detail', kwargs={'pk': pid})}#photo-{image_obj.pk}"
+                f"{reverse('property-detail', kwargs={'pk': pid})}#image-{image_obj.pk}"
             )
 
         errors = " ".join(str(e) for errs in form.errors.values() for e in errs)
@@ -744,7 +746,7 @@ class PropertyImageUpdateView(
         return reverse('property-detail', kwargs={'pk': self.object.property_id})
 
     def get_success_url(self):
-        return f'{self._detail_url()}#photo-{self.object.pk}'
+        return f'{self._detail_url()}#image-{self.object.pk}'
 
     def form_invalid(self, form):
         error_messages = []
@@ -769,6 +771,14 @@ class PropertyImageDeleteView(
         image_field = self.object.image
         storage, name = image_field.storage, image_field.name
 
+        image_ids = list(
+            PropertyImage.objects.filter(property_id=self.object.property_id).values_list(
+                'pk', flat=True
+            )
+        )
+        index = image_ids.index(self.object.pk)
+        self.next_pk = image_ids[(index + 1) % len(image_ids)] if len(image_ids) > 1 else None
+
         self.object.delete()
 
         try:
@@ -785,4 +795,5 @@ class PropertyImageDeleteView(
         return HttpResponseRedirect(self.get_success_url())
 
     def get_success_url(self):
-        return reverse_lazy('property-detail', kwargs={'pk': self.object.property_id})
+        url = reverse('property-detail', kwargs={'pk': self.object.property_id})
+        return f'{url}#image-{self.next_pk}' if self.next_pk else url

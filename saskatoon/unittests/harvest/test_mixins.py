@@ -27,5 +27,5 @@ def test_other_user_is_denied(monkeypatch):
     assert check(object(), uploader=object(), monkeypatch=monkeypatch) is False
 
 
-def test_core_or_admin_is_allowed_on_others_photos(monkeypatch):
+def test_core_or_admin_is_allowed_on_others_images(monkeypatch):
     assert check(object(), uploader=object(), monkeypatch=monkeypatch, is_admin=True) is True

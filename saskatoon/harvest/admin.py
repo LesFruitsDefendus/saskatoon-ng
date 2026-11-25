@@ -11,13 +11,13 @@ from harvest.admin_filters import (
     OwnerGotAuthorizationEmailFilter,
     OwnerHasNoEmailAdminFilter,
     PropertyHasHarvestAdminFilter,
+    PropertyHasImagesAdminFilter,
     PropertyHasLocationAdminFilter,
     PropertyOwnerTypeAdminFilter,
     RFPSeasonAdminFilter,
 )
 from harvest.admin_forms import (
     EquipmentAdminForm,
-    HarvestImageInline,
     HarvestYieldInline,
     RFPPersonInline,
 )
@@ -40,7 +40,7 @@ from sitebase.serializers import (
 
 @admin.register(Harvest)
 class HarvestAdmin(admin.ModelAdmin[Harvest]):
-    inlines = (RFPPersonInline, HarvestYieldInline, HarvestImageInline)
+    inlines = (RFPPersonInline, HarvestYieldInline)
     list_display = (
         'property',
         'tree_list',
@@ -144,6 +144,7 @@ class PropertyAdmin(LeafletGeoAdminMixin, admin.ModelAdmin[Property]):
         'short_address',
         'neighborhood',
         'has_location',
+        'has_images',
         'owner_edit',
         'owner_type',
         'owner_phone',
@@ -158,6 +159,7 @@ class PropertyAdmin(LeafletGeoAdminMixin, admin.ModelAdmin[Property]):
         PropertyOwnerTypeAdminFilter,
         PropertyHasHarvestAdminFilter,
         PropertyHasLocationAdminFilter,
+        PropertyHasImagesAdminFilter,
         OwnerHasNoEmailAdminFilter,
         OwnerGotAuthorizationEmailFilter,
         'authorized',
@@ -180,6 +182,10 @@ class PropertyAdmin(LeafletGeoAdminMixin, admin.ModelAdmin[Property]):
     @admin.display(boolean=True, description="Location")
     def has_location(self, _property):
         return _property.geom is not None
+
+    @admin.display(boolean=True, description="Image(s)")
+    def has_images(self, _property):
+        return _property.images.exists()
 
     @admin.display(description="Owner type")
     def owner_type(self, _property):

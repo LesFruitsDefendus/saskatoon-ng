@@ -19,6 +19,7 @@ pytestmark = pytest.mark.django_db
 def fixture_data(db):
     for name in FIXTURE_SEQUENCE:
         call_command('loaddata', FIXTURE_PATH.joinpath(f"{name}.json"))
+    call_command('apply_permissions')
 
 
 @pytest.fixture
@@ -65,6 +66,21 @@ def test_upload_sets_uploaded_by(client, uploader, settings, tmp_path):
     assert PropertyImage.objects.filter(uploaded_by=uploader).exists()
 
 
+def test_volunteer_cannot_upload(client, fixture_data, settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+    volunteer = AuthUser.objects.create_user(email="volunteer@test.com", password="password1234")
+    volunteer.add_role('volunteer')
+    client.force_login(volunteer)
+    buf = BytesIO()
+    Image.new('RGB', (10, 10)).save(buf, 'JPEG')
+    upload = SimpleUploadedFile('test.jpg', buf.getvalue(), content_type='image/jpeg')
+
+    response = client.post(reverse('property-image-create', args=[3]), {'image': upload})
+
+    assert response.status_code == 403
+    assert not PropertyImage.objects.filter(uploaded_by=volunteer).exists()
+
+
 def test_uploader_can_update(client, uploader, image):
     client.force_login(uploader)
 
@@ -93,8 +109,7 @@ def test_other_user_cannot_update(client, other_user, image):
 
     response = client.post(update_url(image), {'description': 'hacked'})
 
-    # The site's custom 403 handler renders with status 200, so this check is a little weaker
-    assert response.status_code != 302
+    assert response.status_code == 403
     image.refresh_from_db()
     assert image.description == 'original'
 
@@ -114,8 +129,7 @@ def test_other_user_cannot_delete(client, other_user, image):
 
     response = client.post(delete_url(image))
 
-    # The site's custom 403 handler renders with status 200, so this check is a little weaker
-    assert response.status_code != 302
+    assert response.status_code == 403
     assert PropertyImage.objects.filter(pk=image.pk).exists()
 
 
@@ -128,9 +142,12 @@ def test_edit_controls_visibility(client, image, request, user_fixture, expected
     assert (b'image-edit-toggle' in response.content) is expected
 
 
-@pytest.mark.parametrize('url_name', ['property-image-update', 'property-image-delete'])
+@pytest.mark.parametrize(
+    'url_name', ['property-image-create', 'property-image-update', 'property-image-delete']
+)
 def test_anonymous_is_redirected_to_login(client, image, url_name):
-    response = client.post(reverse(url_name, args=[image.pk]))
+    pk = image.property_id if url_name == 'property-image-create' else image.pk
+    response = client.post(reverse(url_name, args=[pk]))
 
     assert response.status_code == 302
     assert 'login' in response['Location']

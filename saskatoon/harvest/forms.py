@@ -24,7 +24,6 @@ from harvest.models import (
     TreeType,
 )
 from harvest.utils import resize_and_save_image
-from harvest.validators import IMAGE_VALIDATORS
 from member.forms import validate_email
 from member.models import AuthUser, Organization, Person
 from member.utils import is_equipment_point_available
@@ -756,16 +755,19 @@ class PropertyImageForm(forms.ModelForm[PropertyImage]):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['image'].validators.extend(IMAGE_VALIDATORS)
 
     def clean_image(self):
         image = self.cleaned_data['image']
+        for validator in self._meta.model._meta.get_field('image').validators:
+            validator(image)
         if image.size > 25 * 1024 * 1024:
             raise forms.ValidationError(_("Image is too large (maximum 25MB)."))
 
-        resized = resize_and_save_image(image, image.name)
-        if resized is None:
+        try:
+            resized = resize_and_save_image(image, image.name)
+        except Exception as e:
+            logger.exception("Could not process uploaded image %s: %s", image.name, e)
             raise forms.ValidationError(
                 _("Could not process the uploaded image. Please ensure it is a valid image file.")
-            )
+            ) from e
         return resized
