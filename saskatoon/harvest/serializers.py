@@ -28,7 +28,6 @@ from harvest.stats import (
     PickerStatsRow,
     Stats,
     StatsHighlights,
-    WeightStatsRow,
 )
 from harvest.utils import buffer_reservation_time, similar_properties
 from member.models import Actor, Organization
@@ -676,102 +675,50 @@ class HarvestDetailSerializer(HarvestSerializer):
         ).data
 
 
-W = TypeVar("W", bound=WeightStatsRow)
+T = TypeVar("T")
 
 
-def weight_field() -> serializers.DecimalField:
-    return serializers.DecimalField(coerce_to_string=False, max_digits=10, decimal_places=2)
+class WeightField(serializers.DecimalField):
+    "Weights (float lbs) rounded to 2 decimals"
+
+    def __init__(self, **kwargs: Any) -> None:
+        super().__init__(coerce_to_string=False, max_digits=10, decimal_places=2, **kwargs)
 
 
-class StatsHighlightsSerializer(DataclassSerializer[StatsHighlights]):
-    total_weight = weight_field()
+class StatsDataclassSerializer(DataclassSerializer[T]):
+    "Infers fields from the dataclass, floats being weights"
 
+    serializer_field_mapping = {**DataclassSerializer.serializer_field_mapping, float: WeightField}
+
+
+class StatsHighlightsSerializer(StatsDataclassSerializer[StatsHighlights]):
     class Meta:
         dataclass = StatsHighlights
 
 
-class WeightStatsRowSerializer(DataclassSerializer[W]):
-    weight = weight_field()
-
-
-class FruitStatsRowSerializer(WeightStatsRowSerializer[FruitStatsRow]):
+class FruitStatsRowSerializer(StatsDataclassSerializer[FruitStatsRow]):
     class Meta:
         dataclass = FruitStatsRow
 
 
-class NeighborhoodStatsRowSerializer(WeightStatsRowSerializer[NeighborhoodStatsRow]):
+class NeighborhoodStatsRowSerializer(StatsDataclassSerializer[NeighborhoodStatsRow]):
     class Meta:
         dataclass = NeighborhoodStatsRow
 
 
-class BeneficiaryStatsRowSerializer(WeightStatsRowSerializer[BeneficiaryStatsRow]):
+class BeneficiaryStatsRowSerializer(StatsDataclassSerializer[BeneficiaryStatsRow]):
     class Meta:
         dataclass = BeneficiaryStatsRow
 
 
-class PickerStatsRowSerializer(DataclassSerializer[PickerStatsRow]):
-    weight = weight_field()
-
+class PickerStatsRowSerializer(StatsDataclassSerializer[PickerStatsRow]):
     class Meta:
         dataclass = PickerStatsRow
 
 
-STATS_TABLES = [
-    (
-        "fruit",
-        _("Total per Fruit"),
-        "fruits",
-        [(_("Fruit"), "fruit_name"), (_("Harvests"), "harvests"), (_("Weight (lbs)"), "weight")],
-    ),
-    (
-        "neighborhood",
-        _("Total per Borough"),
-        "neighborhoods",
-        [(_("Borough"), "borough"), (_("Harvests"), "harvests"), (_("Weight (lbs)"), "weight")],
-    ),
-    (
-        "beneficiary",
-        _("Total per Beneficiary"),
-        "beneficiaries",
-        [
-            (_("Beneficiary"), "beneficiary"),
-            (_("Harvests"), "harvests"),
-            (_("Weight (lbs)"), "weight"),
-        ],
-    ),
-    (
-        "picker",
-        _("Total per Picker"),
-        "pickers",
-        [
-            (_("Picker"), "picker"),
-            (_("Leader"), "as_leader"),
-            (_("Request"), "requests"),
-            (_("Accepted"), "accepted"),
-            (_("Recipient"), "as_recipient"),
-            (_("Weight (lbs)"), "weight"),
-        ],
-    ),
-]
-
-
-class StatsSerializer(serializers.Serializer[Dict[str, Any]]):
-    season = serializers.CharField(allow_null=True)
-    highlights = HighlightsSerializer()
-    fruits = FruitRowSerializer(many=True)
-    neighborhoods = NeighborhoodRowSerializer(many=True)
-    beneficiaries = BeneficiaryRowSerializer(many=True)
-    pickers = PickerRowSerializer(many=True)
-
-    def to_representation(self, instance: Dict[str, Any]) -> Dict[str, Any]:
-        data = super().to_representation(instance)
-        data["tables"] = [
-            {
-                "key": key,
-                "title": str(title),
-                "headers": [str(label) for label, _field in columns],
-                "rows": [[row[field] for _label, field in columns] for row in data.pop(source)],
-            }
-            for key, title, source, columns in STATS_TABLES
-        ]
-        return data
+class StatsSerializer(serializers.Serializer[Stats]):
+    highlights = StatsHighlightsSerializer()
+    fruits = FruitStatsRowSerializer(many=True)
+    neighborhoods = NeighborhoodStatsRowSerializer(many=True)
+    beneficiaries = BeneficiaryStatsRowSerializer(many=True)
+    pickers = PickerStatsRowSerializer(many=True)

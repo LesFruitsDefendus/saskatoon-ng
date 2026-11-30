@@ -108,7 +108,7 @@
 
     <div class="container" style="margin-top: 10px;">
         <a href="{% url 'statistics-export' %}{% if season %}?season={{ season }}{% endif %}"
-        class="btn btn-primary notika-btn-primary waves-effect">
+           class="btn btn-primary notika-btn-primary waves-effect">
             <i class="fa fa-download"></i> {% trans "Export" %}
         </a>
     </div>
@@ -124,13 +124,12 @@
                                 <h3>{{ table.title }}</h3>
                             </div>
                             <div class="table-responsive">
-                                <div id="DataTables_Table_{{ table.key }}_wrapper" class="dataTables_wrapper">
-                                    <table
-                                    id="{{ table.key }}-table"
-                                    class="table table-striped dataTable display"
-                                    role="grid"
-                                    aria-describedby="data-table-basic_info"
-                                    >
+                                <div id="DataTables_Table_{{ table.key }}_wrapper"
+                                     class="dataTables_wrapper">
+                                    <table id="{{ table.key }}-table"
+                                           class="table table-striped dataTable display"
+                                           role="grid"
+                                           aria-describedby="data-table-basic_info">
                                         <thead>
                                             <tr role="row">
                                                 {% for header in table.headers %}

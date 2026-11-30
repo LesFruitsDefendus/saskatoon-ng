@@ -1,6 +1,9 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Any
 
 from django.db.models import Count, F, Q, QuerySet, Sum
+from django.utils.translation import gettext_lazy as _
+from django_stubs_ext import StrOrPromise
 
 from harvest.models import (
     Harvest,
@@ -13,6 +16,11 @@ from member.models import Organization, Person
 WEIGHT = Sum("total_in_lb")
 
 
+def label(text: StrOrPromise) -> dict[str, Any]:
+    "Field metadata picked up by DataclassSerializer as the field label"
+    return {"serializer_kwargs": {"label": text}}
+
+
 @dataclass(frozen=True, kw_only=True)
 class StatsHighlights:
     total_harvests: int
@@ -22,34 +30,34 @@ class StatsHighlights:
 
 
 @dataclass(frozen=True, kw_only=True)
-class WeightStatsRow:
-    harvests: int
-    weight: float
+class FruitStatsRow:
+    fruit_name: str = field(metadata=label(_("Fruit")))
+    harvests: int = field(metadata=label(_("Harvests")))
+    weight: float = field(metadata=label(_("Weight (lbs)")))
 
 
 @dataclass(frozen=True, kw_only=True)
-class FruitStatsRow(WeightStatsRow):
-    fruit_name: str
+class NeighborhoodStatsRow:
+    borough: str = field(metadata=label(_("Borough")))
+    harvests: int = field(metadata=label(_("Harvests")))
+    weight: float = field(metadata=label(_("Weight (lbs)")))
 
 
 @dataclass(frozen=True, kw_only=True)
-class NeighborhoodStatsRow(WeightStatsRow):
-    borough: str
-
-
-@dataclass(frozen=True, kw_only=True)
-class BeneficiaryStatsRow(WeightStatsRow):
-    beneficiary: str
+class BeneficiaryStatsRow:
+    beneficiary: str = field(metadata=label(_("Beneficiary")))
+    harvests: int = field(metadata=label(_("Harvests")))
+    weight: float = field(metadata=label(_("Weight (lbs)")))
 
 
 @dataclass(frozen=True, kw_only=True)
 class PickerStatsRow:
-    picker: str
-    as_leader: int
-    requests: int
-    accepted: int
-    as_recipient: int
-    weight: float
+    picker: str = field(metadata=label(_("Picker")))
+    as_leader: int = field(metadata=label(_("Leader")))
+    requests: int = field(metadata=label(_("Request")))
+    accepted: int = field(metadata=label(_("Accepted")))
+    as_recipient: int = field(metadata=label(_("Recipient")))
+    weight: float = field(metadata=label(_("Weight (lbs)")))
 
 
 class Stats:
