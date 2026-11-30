@@ -16,15 +16,11 @@ from django.urls import reverse
 
 from harvest.api import StatsExportView, StatsView
 from harvest.models import Harvest, HarvestYield, RequestForParticipation as RFP
-from harvest.serializers import STATS_TABLES
 from member.models import Organization, Person
 
 pytestmark = pytest.mark.django_db
 
-# serializer field names for each table's columns, keyed by table key
-TABLE_FIELDS = {
-    key: [field for _label, field in columns] for key, _title, _source, columns in STATS_TABLES
-}
+TABLES = ["fruits", "neighborhoods", "beneficiaries", "pickers"]
 
 
 @pytest.fixture(autouse=True)
@@ -51,12 +47,6 @@ def get_export(client, **params):
     return response
 
 
-def table_rows(data, key):
-    """A table's rows as dicts keyed by serializer field name"""
-    table = next(t for t in data["tables"] if t["key"] == key)
-    return [dict(zip(TABLE_FIELDS[key], row)) for row in table["rows"]]
-
-
 def as_values(row):
     """Numbers compared by value, so "8.00" from the CSV equals 8.0 from the JSON"""
     values = []
@@ -75,7 +65,7 @@ def test_stats_all_seasons(core_client):
     # BUG: counts every distinct yield recipient, organizations included
     assert (
         data["highlights"]["total_pickers"]
-        == len(table_rows(data, "picker")) + data["highlights"]["total_beneficiaries"]
+        == len(data["pickers"]) + data["highlights"]["total_beneficiaries"]
     )
 
 
@@ -84,8 +74,8 @@ def test_stats_tables_match_highlights(core_client):
     highlights = data["highlights"]
 
     total = pytest.approx(highlights["total_weight"])
-    assert sum(row["weight"] for row in table_rows(data, "fruit")) == total
-    assert sum(row["weight"] for row in table_rows(data, "neighborhood")) == total
+    assert sum(row["weight"] for row in data["fruits"]) == total
+    assert sum(row["weight"] for row in data["neighborhoods"]) == total
 
 
 def test_stats_seasons_add_up(core_client):
@@ -111,7 +101,8 @@ def test_stats_empty_season(core_client):
         "total_beneficiaries": 0,
         "total_weight": 0,
     }
-    assert [t["key"] for t in data["tables"]] == list(TABLE_FIELDS)
+    assert all(data[name] == [] for name in TABLES)
+    assert len(data["tables"]) == len(TABLES)
     assert all(t["rows"] == [] for t in data["tables"])
 
 
@@ -135,7 +126,7 @@ def existing_recipients():
 
 
 def find_row(client, key, field, obj):
-    return next(row for row in table_rows(get_stats(client), key) if row[field] == str(obj))
+    return next(row for row in get_stats(client)[key] if row[field] == str(obj))
 
 
 def add_yields(recipient, count, lbs):
@@ -146,10 +137,10 @@ def add_yields(recipient, count, lbs):
 def test_stats_beneficiary_rows(core_client):
     org = Organization.objects.filter(is_beneficiary=True, pk__in=existing_recipients()).first()
     assert org is not None, "fixtures need a beneficiary that received fruit"
-    before = find_row(core_client, "beneficiary", "beneficiary", org)
+    before = find_row(core_client, "beneficiaries", "beneficiary", org)
 
     add_yields(org, count=2, lbs=3)
-    after = find_row(core_client, "beneficiary", "beneficiary", org)
+    after = find_row(core_client, "beneficiaries", "beneficiary", org)
 
     # BUG: harvests counts yield rows, so 2 yields from 1 harvest adds 2
     assert after["harvests"] - before["harvests"] == 2
@@ -159,11 +150,11 @@ def test_stats_beneficiary_rows(core_client):
 def test_stats_picker_rows(core_client):
     person = Person.objects.filter(pk__in=existing_recipients()).first()
     assert person is not None, "fixtures need a person who received fruit"
-    before = find_row(core_client, "picker", "picker", person)
+    before = find_row(core_client, "pickers", "picker", person)
 
     add_yields(person, count=2, lbs=3)
     RFP.objects.create(harvest_id=1, person=person, status=RFP.Status.DECLINED)
-    after = find_row(core_client, "picker", "picker", person)
+    after = find_row(core_client, "pickers", "picker", person)
 
     # BUG: as_recipient counts yield rows, so 2 yields from 1 harvest adds 2
     assert after["as_recipient"] - before["as_recipient"] == 2
