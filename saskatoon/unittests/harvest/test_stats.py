@@ -6,13 +6,27 @@ Known quirks are marked BUG so that later fix PRs have to update these tests
 deliberately.
 """
 
+import csv
+import io
+from unittest.mock import patch
+
 import pytest
+from django.core.cache import cache
 from django.urls import reverse
 
+from harvest.api import StatsExportView, StatsView
 from harvest.models import Harvest, HarvestYield, RequestForParticipation as RFP
 from member.models import Organization, Person
 
 pytestmark = pytest.mark.django_db
+
+TABLES = ["fruits", "neighborhoods", "beneficiaries", "pickers"]
+
+
+@pytest.fixture(autouse=True)
+def clear_cache():
+    """The stats cache outlives each test's database, so start every test empty"""
+    cache.clear()
 
 
 @pytest.fixture
@@ -25,6 +39,23 @@ def get_stats(client, **params):
     response = client.get(reverse("statistics"), {"format": "json", **params})
     assert response.status_code == 200
     return response.json()
+
+
+def get_export(client, **params):
+    response = client.get(reverse("statistics-export"), params)
+    assert response.status_code == 200
+    return response
+
+
+def as_values(row):
+    """Numbers compared by value, so "8.00" from the CSV equals 8.0 from the JSON"""
+    values = []
+    for cell in row:
+        try:
+            values.append(float(cell))
+        except (TypeError, ValueError):
+            values.append(cell)
+    return values
 
 
 def test_stats_all_seasons(core_client):
@@ -70,10 +101,9 @@ def test_stats_empty_season(core_client):
         "total_beneficiaries": 0,
         "total_weight": 0,
     }
-    assert data["fruits"] == []
-    assert data["neighborhoods"] == []
-    assert data["beneficiaries"] == []
-    assert data["pickers"] == []
+    assert all(data[name] == [] for name in TABLES)
+    assert len(data["tables"]) == len(TABLES)
+    assert all(t["rows"] == [] for t in data["tables"])
 
 
 def test_stats_page_renders(core_client):
@@ -83,13 +113,9 @@ def test_stats_page_renders(core_client):
     assert response.status_code == 200
     content = response.content.decode()
     assert f'<span class="count">{data["highlights"]["total_harvests"]}</span>' in content
-    for table, field in [
-        ("fruits", "fruit_name"),
-        ("neighborhoods", "borough"),
-        ("beneficiaries", "beneficiary"),
-        ("pickers", "picker"),
-    ]:
-        assert data[table][0][field] in content
+    for table in data["tables"]:
+        assert table["title"] in content
+        assert table["rows"][0][0] in content
 
 
 def existing_recipients():
@@ -99,8 +125,8 @@ def existing_recipients():
     )
 
 
-def find_row(client, table, field, obj):
-    return next(row for row in get_stats(client)[table] if row[field] == str(obj))
+def find_row(client, key, field, obj):
+    return next(row for row in get_stats(client)[key] if row[field] == str(obj))
 
 
 def add_yields(recipient, count, lbs):
@@ -157,3 +183,43 @@ def test_stats_includes_seasons(core_client):
 
     assert get_stats(core_client)["seasons"] == seasons
     assert str(seasons[0]) in core_client.get(reverse("statistics")).content.decode()
+
+
+def test_stats_export_matches_page(core_client):
+    data = get_stats(core_client)
+    response = get_export(core_client)
+
+    assert response["Content-Type"] == "text/csv; charset=utf-8"
+    rows = [
+        as_values(row) for row in csv.reader(io.StringIO(response.content.decode("utf-8-sig")))
+    ]
+
+    expected = []
+    for table in data["tables"]:
+        expected.append([table["title"]])
+        expected.append(table["headers"])
+        expected.extend(as_values(row) for row in table["rows"])
+        expected.append([])
+    assert rows == expected
+
+
+def test_stats_export_filename(core_client):
+    assert '_cumul' in get_export(core_client)["Content-Disposition"]
+    assert '_2020.csv"' in get_export(core_client, season="2020")["Content-Disposition"]
+
+
+def test_stats_export_reuses_page_data(core_client):
+    get_stats(core_client)
+    with patch.object(StatsExportView, "get_stats") as compute:
+        get_export(core_client)
+
+    compute.assert_not_called()
+
+
+def test_stats_export_computes_without_page_load(core_client):
+    with patch.object(
+        StatsExportView, "get_stats", autospec=True, side_effect=StatsView.get_stats
+    ) as compute:
+        get_export(core_client)
+
+    compute.assert_called_once()

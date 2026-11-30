@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-22 15:21-0500\n"
+"POT-Creation-Date: 2026-11-30 12:10-0500\n"
 "PO-Revision-Date: 2025-06-12 13:46-0518\n"
 "Last-Translator: Anonymous User\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -208,7 +208,6 @@ msgstr "Courriels"
 #: sitebase/models.py:286
 #: sitebase/templates/app/detail_views/harvest/distribution/create_yield.html:6
 #: sitebase/templates/app/detail_views/harvest/distribution/view.html:30
-#: sitebase/templates/app/stats.html:236
 msgid "Recipient"
 msgstr "Bénéficiaire"
 
@@ -273,8 +272,7 @@ msgstr "Calendrier"
 #: sitebase/templates/app/base/menu-tabs.html:9
 #: sitebase/templates/app/detail_views/property/harvest_table.html:13
 #: sitebase/templates/app/list_views/community/view.html:14
-#: sitebase/templates/app/stats.html:66 sitebase/templates/app/stats.html:128
-#: sitebase/templates/app/stats.html:162 sitebase/templates/app/stats.html:199
+#: sitebase/templates/app/stats.html:66
 msgid "Harvests"
 msgstr "Récoltes"
 
@@ -674,7 +672,6 @@ msgid "Pending"
 msgstr "En attente"
 
 #: sitebase/templates/app/detail_views/harvest/data_row.html:57
-#: sitebase/templates/app/stats.html:235
 msgid "Accepted"
 msgstr "Acceptée"
 
@@ -746,7 +743,6 @@ msgstr "Action"
 
 #: sitebase/templates/app/detail_views/harvest/distribution/create_yield.html:7
 #: sitebase/templates/app/detail_views/harvest/distribution/view.html:31
-#: sitebase/templates/app/stats.html:127
 msgid "Fruit"
 msgstr "Fruits"
 
@@ -920,7 +916,7 @@ msgstr "Description"
 #: sitebase/templates/app/list_views/organization/beneficiary_modal.html:37
 #: sitebase/templates/app/list_views/organization/beneficiary_modal.html:43
 #: sitebase/templates/app/list_views/organization/organizations.html:32
-#: sitebase/templates/app/stats.html:86 sitebase/templates/app/stats.html:198
+#: sitebase/templates/app/stats.html:86
 msgid "Beneficiary"
 msgstr "Bénéficiaire"
 
@@ -1144,7 +1140,6 @@ msgstr "Propriété"
 #: sitebase/templates/app/list_views/organization/organizations.html:34
 #: sitebase/templates/app/list_views/property/view.html:29
 #: sitebase/templates/app/participation_list.html:21
-#: sitebase/templates/app/stats.html:161
 msgid "Borough"
 msgstr "Arrondissement"
 
@@ -1444,38 +1439,9 @@ msgstr "Ont participé"
 msgid "Total weight"
 msgstr "Poids total"
 
-#: sitebase/templates/app/stats.html:117
-msgid "Total per Fruit"
-msgstr "Total par Fruit"
-
-#: sitebase/templates/app/stats.html:129 sitebase/templates/app/stats.html:163
-#: sitebase/templates/app/stats.html:200 sitebase/templates/app/stats.html:237
-msgid "Weight (lbs)"
-msgstr "Poids (lbs)"
-
-#: sitebase/templates/app/stats.html:151
-msgid "Total per Borough"
-msgstr "Total par Arrondissement"
-
-#: sitebase/templates/app/stats.html:188
-msgid "Total per Beneficiary"
-msgstr "Total par Bénéficiaire"
-
-#: sitebase/templates/app/stats.html:222
-msgid "Total per Picker"
-msgstr "Total par Cueilleur.euse"
-
-#: sitebase/templates/app/stats.html:232
-msgid "Picker"
-msgstr "Cueilleur.euse"
-
-#: sitebase/templates/app/stats.html:233
-msgid "Leader"
-msgstr "Chef.fe de cueillette"
-
-#: sitebase/templates/app/stats.html:234
-msgid "Request"
-msgstr "Requête"
+#: sitebase/templates/app/stats.html:112
+msgid "Export"
+msgstr "Exporter"
 
 #: sitebase/templates/registration/login.html:14
 msgid "Your username and password didn't match. Please try again."

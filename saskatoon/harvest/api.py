@@ -1,12 +1,15 @@
+import csv
 from typing import Any, Callable
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.cache import cache
 from django.db.models import Count, F, Q, Sum
-from django.http import HttpResponseRedirect
+from django.http import HttpResponse, HttpResponseRedirect
 from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
 from django_filters.rest_framework import DjangoFilterBackend
+from django_stubs_ext import StrOrPromise
 from rest_framework import generics, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.filters import SearchFilter
@@ -365,30 +368,58 @@ class StatsView(LoginRequiredMixin, generics.ListAPIView[Harvest]):
     template_name = "app/stats.html"
     queryset = Harvest.objects.filter(status=Harvest.Status.SUCCEEDED)
     filterset_class = HarvestFilter
+    StatTables = list[tuple[str, StrOrPromise, Callable[..., Any], Any]]
+
+    def stats_cache_key(self) -> str:
+        season = self.request.query_params.get("season") or "all"
+        return f"stats:{self.request.user.pk}:{self.request.LANGUAGE_CODE}:{season}"
 
     def list(self, request, *args, **kwargs):
-        harvests = self.filter_queryset(self.get_queryset())
-        yields = HarvestYield.objects.filter(harvest__in=harvests)
-
-        if not harvests.exists():
+        data = self.get_stats()
+        cache.set(self.stats_cache_key(), data, 60 * 10)
+        if not data["highlights"]["total_harvests"]:
             messages.error(request, _("No harvests found for the selected season(s)"))
+        return Response(data)
 
-        stat_tables: list[tuple[str, Callable[..., Any], Any]] = [
-            ("fruits", self.per_fruit, FruitRowSerializer),
-            ("neighborhoods", self.per_neighborhood, NeighborhoodRowSerializer),
-            ("beneficiaries", self.per_beneficiary, BeneficiaryRowSerializer),
-            ("pickers", self.per_picker, PickerRowSerializer),
+    def stat_tables(self) -> StatTables:
+        return [
+            ("fruits", _("Total per Fruit"), self.per_fruit, FruitRowSerializer),
+            (
+                "neighborhoods",
+                _("Total per Borough"),
+                self.per_neighborhood,
+                NeighborhoodRowSerializer,
+            ),
+            (
+                "beneficiaries",
+                _("Total per Beneficiary"),
+                self.per_beneficiary,
+                BeneficiaryRowSerializer,
+            ),
+            ("pickers", _("Total per Picker"), self.per_picker, PickerRowSerializer),
         ]
 
-        data = {
-            "season": request.query_params.get("season"),
+    def get_stats(self):
+        harvests = self.filter_queryset(self.get_queryset())
+        yields = HarvestYield.objects.filter(harvest__in=harvests)
+        data: dict[str, Any] = {
+            "season": self.request.query_params.get("season"),
             "seasons": [c[0] for c in Harvest.SEASON_CHOICES],
             "highlights": HighlightsSerializer(self.highlights(harvests, yields)).data,
         }
-        for name, build, serializer in stat_tables:
-            data[name] = serializer(build(harvests, yields), many=True).data
-
-        return Response(data)
+        data["tables"] = []
+        for name, title, build, serializer in self.stat_tables():
+            rows = serializer(build(harvests, yields), many=True).data
+            fields = serializer().fields
+            data[name] = rows
+            data["tables"].append(
+                {
+                    "title": str(title),
+                    "headers": [str(f.label) for f in fields.values()],
+                    "rows": [[row[key] for key in fields] for row in rows],
+                }
+            )
+        return data
 
     def highlights(self, harvests, yields):
         return {
@@ -400,7 +431,7 @@ class StatsView(LoginRequiredMixin, generics.ListAPIView[Harvest]):
             ).count(),
         }
 
-    def per_fruit(self, harvests, yields, lang="fr"):
+    def per_fruit(self, harvests, yields):
         lang = self.request.LANGUAGE_CODE
         weights = {
             r["tree"]: r["weight"]
@@ -484,3 +515,25 @@ class StatsView(LoginRequiredMixin, generics.ListAPIView[Harvest]):
             }
             for p in Person.objects.filter(pk__in=ids).order_by("first_name")
         ]
+
+
+class StatsExportView(StatsView):
+    """Exports the stats page tables as one stacked CSV"""
+
+    def get(self, request, *args, **kwargs):
+        data = cache.get(self.stats_cache_key()) or self.get_stats()
+        is_french = request.LANGUAGE_CODE == "fr"
+        season = data.get("season") or ("cumulatif" if is_french else "cumulative")
+        prefix = "recoltes" if is_french else "harvest"
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = f'attachment; filename="{prefix}_{season}.csv"'
+        response.write("\ufeff")
+
+        writer = csv.writer(response)
+        for table in data["tables"]:
+            writer.writerow([table["title"]])
+            writer.writerow(table["headers"])
+            writer.writerows(table["rows"])
+            writer.writerow([])
+
+        return response
