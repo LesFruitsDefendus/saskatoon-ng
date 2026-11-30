@@ -95,6 +95,22 @@ msgstr "Nouvel Équipement"
 msgid "No harvests found for the selected season(s)"
 msgstr "Aucune récolte trouvée pour la saison sélectionnée"
 
+#: harvest/api.py:386
+msgid "Total per Fruit"
+msgstr "Total par Fruit"
+
+#: harvest/api.py:389
+msgid "Total per Borough"
+msgstr "Total par Arrondissement"
+
+#: harvest/api.py:395
+msgid "Total per Beneficiary"
+msgstr "Total par Bénéficiaire"
+
+#: harvest/api.py:399
+msgid "Total per Picker"
+msgstr "Total par Cueilleur.euse"
+
 #: harvest/filters.py:33
 msgid "Season"
 msgstr "Saison"
