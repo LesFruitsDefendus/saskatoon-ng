@@ -265,16 +265,16 @@
     "images": [
         {
             "id": 2,
-            "image": "http://testserver/media/property/3/property_3_f636024c.jpg",
-            "description": "Serviceberry bush",
-            "date_uploaded": "2026-11-09T10:39:51.398000-05:00",
+            "image": "http://testserver/media/property/3/property_3_5a2cb385.jpg",
+            "description": null,
+            "date_uploaded": "2026-12-07T22:46:33.336000-05:00",
             "uploaded_by": 2
         },
         {
             "id": 1,
-            "image": "http://testserver/media/property/3/property_3_f5f3b965.jpg",
-            "description": "",
-            "date_uploaded": "2026-11-09T10:39:46.173000-05:00",
+            "image": "http://testserver/media/property/3/property_3_902d6d19.jpg",
+            "description": "Green apples",
+            "date_uploaded": "2026-12-07T22:45:48.914000-05:00",
             "uploaded_by": 7
         }
     ],

@@ -14,6 +14,8 @@ cd $SCRIPT_DIR
 
 # initial sequence order does matter!
 seq=(auth-group \
+     sitebase-pagecontent \
+     sitebase-emailcontent \
      member-city \
      member-neighborhood \
      member-state \
@@ -32,8 +34,6 @@ seq=(auth-group \
      harvest-comment \
      harvest-propertyimage \
      harvest-requestforparticipation \
-     sitebase-pagecontent \
-     sitebase-emailcontent \
      sitebase-faqitem \
      sitebase-faqlist)
 

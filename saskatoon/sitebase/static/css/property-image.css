@@ -50,13 +50,6 @@
     width: var(--lightbox-control-width);
     height: var(--lightbox-control-width);
     z-index: 30;
-    color: var(--saskatoon-danger);
-    opacity: 1;
-    text-shadow: none;
-}
-
-#imageLightboxModal .close span {
-    font-size: 28px;
 }
 
 #lightboxCarousel {
@@ -223,14 +216,9 @@
     height: var(--lightbox-control-width);
 }
 
-.image-delete-btn {
-    background-color: rgba(255, 255, 255, 0.6);
-    border-radius: 4px;
-}
-
-.image-delete-btn:hover,
-.image-delete-btn:focus-visible {
-    background-color: rgba(255, 255, 255, 0.85);
+#lightboxCarousel .item.next .image-delete-form,
+#lightboxCarousel .item.prev .image-delete-form {
+    visibility: hidden;
 }
 
 #lightboxCarousel .image-description-cell {
@@ -242,6 +230,7 @@
     gap: 8px;
     overflow-y: auto;
     text-align: center;
+    font-weight: bold;
 }
 
 #lightboxCarousel .image-description-cell p {

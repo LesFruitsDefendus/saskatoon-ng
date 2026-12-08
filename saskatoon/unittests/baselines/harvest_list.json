@@ -132,7 +132,7 @@
         },
         {
             "id": 5,
-            "start_date": "Tue. Dec. 1, 2026",
+            "start_date": "Wed. Dec. 1, 2027",
             "start_time": "8:00 AM",
             "end_time": "11:00 AM",
             "date_range": "",
@@ -258,7 +258,7 @@
                             "name": "Core Member",
                             "email": "core@member.com"
                         },
-                        "start_date": "2026-12-01",
+                        "start_date": "2027-12-01",
                         "start_time": "07:00 AM",
                         "end_time": "12:00 PM"
                     }

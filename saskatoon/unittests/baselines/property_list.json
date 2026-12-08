@@ -196,9 +196,9 @@
                     "id": 5,
                     "status": "scheduled",
                     "status_display": "Scheduled",
-                    "start_date": "2026-12-01",
+                    "start_date": "2027-12-01",
                     "start_time": "8:00 AM",
-                    "end_date": "2026-12-01",
+                    "end_date": "2027-12-01",
                     "ended": false,
                     "date_range": "",
                     "pick_leader": {
