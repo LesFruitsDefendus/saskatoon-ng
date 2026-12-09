@@ -1,5 +1,3 @@
-from typing import Dict
-
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import HttpResponseRedirect
@@ -19,10 +17,8 @@ from harvest.filters import (
 from harvest.models import (
     Equipment,
     Harvest,
-    HarvestYield,
     Property,
     RequestForParticipation as RFP,
-    TreeType,
 )
 from harvest.serializers import (
     EquipmentSerializer,
@@ -34,9 +30,10 @@ from harvest.serializers import (
     PropertyMapSerializer,
     PropertySerializer,
     RequestForParticipationSerializer,
+    StatsSerializer,
 )
-from harvest.utils import sum_harvest_yields
-from member.models import Neighborhood, Organization, Person
+from harvest.stats import Stats
+from member.models import Organization
 from member.permissions import (
     IsCoreOrAdmin,
     IsPickLeaderOrCoreOrAdmin,
@@ -353,143 +350,23 @@ class RFPViewset(LoginRequiredMixin, viewsets.ModelViewSet[RFP]):
 
 
 class StatsView(LoginRequiredMixin, generics.ListAPIView[Harvest]):
-    """Statistics list view"""
-
     permission_classes = [IsCoreOrAdmin]
     template_name = "app/stats.html"
     queryset = Harvest.objects.filter(status=Harvest.Status.SUCCEEDED)
-    filter_backends = [DjangoFilterBackend]
     filterset_class = HarvestFilter
-    filterset_fields = ('status', 'season')
 
-    def list(self, request, format="html", *args, **kwargs) -> Response:
-        """Returns statistics on harvests for all seasons or a specific season"""
+    def list(self, request, *args, **kwargs):
+        harvests = self.filter_queryset(self.get_queryset())
 
-        self.harvest_qs = self.filter_queryset(self.get_queryset())
-        self.harvest_yield_qs = HarvestYield.objects.filter(harvest__in=self.harvest_qs)
-
-        if not self.harvest_qs:
+        if not harvests.exists():
             messages.error(request, _("No harvests found for the selected season(s)"))
+
+        stats = Stats(harvests, lang=request.LANGUAGE_CODE)
 
         return Response(
             {
-                "season": self.request.query_params.get('season'),
-                "seasons": [choice[0] for choice in Harvest.SEASON_CHOICES],
-                "highlights": self.get_highlights(),
-                "total_fruit": self.get_total_weight_harvest_per_fruit(request.LANGUAGE_CODE),
-                "total_neighborhood": self.get_total_weight_harvest_per_neighborhood(),
-                "total_beneficiary": self.get_total_weight_harvest_per_beneficiary(),
-                "total_picker": self.get_total_weight_harvest_per_picker(),
+                "season": request.query_params.get("season"),
+                "seasons": [c[0] for c in Harvest.SEASON_CHOICES],
+                **StatsSerializer(stats).data,
             }
         )
-
-    def get_highlights(self) -> Dict[str, int]:
-        """Returns general statistics of harvests"""
-        total_weight = 0
-        if self.harvest_qs:
-            total_weight = sum_harvest_yields(self.harvest_yield_qs) or 0
-
-        return {
-            "total_beneficiaries": self.get_total_number_beneficiaries(),
-            "total_pickers": self.harvest_yield_qs.values("recipient").distinct().count(),
-            "total_weight": total_weight,
-            "total_harvests": self.harvest_qs.count(),
-        }
-
-    def get_total_number_beneficiaries(self) -> int:
-        """Returns total number of beneficiary organizations"""
-        if not self.harvest_qs:
-            return 0
-
-        total_number_beneficiaries = 0
-        for org in Organization.objects.all():
-            if self.harvest_yield_qs.filter(recipient=org).exists():
-                total_number_beneficiaries += 1
-
-        return total_number_beneficiaries
-
-    def get_total_weight_harvest_per_fruit(self, lang='fr'):
-        """Returns total number of harvests and weight per fruit"""
-        if not self.harvest_qs:
-            return []
-
-        total_weight_harvests_per_fruit = []
-
-        for tree in TreeType.objects.all():
-            total_weight = sum_harvest_yields(self.harvest_yield_qs.filter(tree=tree))
-
-            if total_weight is not None:
-                total_harvests = self.harvest_qs.filter(trees__in=[tree]).count()
-                total_weight_harvests_per_fruit.append(
-                    (tree.get_fruit_name(lang), total_harvests, total_weight)
-                )
-
-        return total_weight_harvests_per_fruit
-
-    def get_total_weight_harvest_per_neighborhood(self):
-        """Returns total number of harvests and weight per neighborhood"""
-        if not self.harvest_qs:
-            return []
-
-        total_weight_harvests_per_neighborhood = []
-        for neighborhood in Neighborhood.objects.all().order_by("name"):
-            total_weight = sum_harvest_yields(
-                self.harvest_yield_qs.filter(harvest__property__neighborhood=neighborhood)
-            )
-            if total_weight is not None:
-                total_harvests = self.harvest_qs.filter(
-                    property__neighborhood=neighborhood
-                ).count()
-                total_weight_harvests_per_neighborhood.append(
-                    (neighborhood, total_harvests, total_weight)
-                )
-
-        return total_weight_harvests_per_neighborhood
-
-    def get_total_weight_harvest_per_beneficiary(self):
-        """Returns total number of harvests and weight per beneficiary organization"""
-        if not self.harvest_qs:
-            return []
-
-        total_weight_harvests_per_beneficiary = []
-
-        for beneficiary in Organization.objects.filter(is_beneficiary=True):
-            total_weight = sum_harvest_yields(self.harvest_yield_qs.filter(recipient=beneficiary))
-            if total_weight is not None:
-                total_harvests = self.harvest_yield_qs.filter(recipient=beneficiary).count()
-                total_weight_harvests_per_beneficiary.append(
-                    (beneficiary, total_harvests, total_weight)
-                )
-
-        return total_weight_harvests_per_beneficiary
-
-    def get_total_weight_harvest_per_picker(self):
-        """Returns total number of harvests and weight per picker"""
-        if not self.harvest_qs:
-            return []
-
-        pickers = Person.objects.all().order_by("first_name")
-        total_weight_harvests_per_picker = []
-
-        for p in pickers:
-            total_weight = sum_harvest_yields(self.harvest_yield_qs.filter(recipient=p))
-            total_harvests_leader = self.harvest_qs.filter(pick_leader__person=p).count()
-            total_harvests_rfp = RFP.objects.filter(person=p).count()
-            total_harvests_accepted = RFP.objects.filter(
-                person=p, status=RFP.Status.ACCEPTED
-            ).count()
-            total_harvests_recipient = self.harvest_yield_qs.filter(recipient=p).count()
-
-            if total_weight is not None:
-                total_weight_harvests_per_picker.append(
-                    (
-                        p,
-                        total_harvests_leader,
-                        total_harvests_rfp,
-                        total_harvests_accepted,
-                        total_harvests_recipient,
-                        total_weight,
-                    )
-                )
-
-        return total_weight_harvests_per_picker
