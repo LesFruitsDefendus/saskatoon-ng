@@ -28,7 +28,7 @@ setup(
         "crispy-bootstrap4>=2026.2",
         "cryptography>=44,<51",
         "cssbeautifier",
-        "Django>=5.2,<5.3",
+        "Django>=5.2.20,<5.3",
         "djangorestframework>=3.18,<4",
         "django-autocomplete-light>=5.0,<6",
         "django-filter>=25.2,<26",
