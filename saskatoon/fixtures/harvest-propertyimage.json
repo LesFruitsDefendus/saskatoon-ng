@@ -1,0 +1,35 @@
+[
+{
+  "model": "harvest.propertyimage",
+  "pk": 1,
+  "fields": {
+    "property": 3,
+    "image": "property/3/property_3_902d6d19.jpg",
+    "description": "Green apples",
+    "uploaded_by": 7,
+    "date_uploaded": "2026-12-08T03:45:48.914Z"
+  }
+},
+{
+  "model": "harvest.propertyimage",
+  "pk": 2,
+  "fields": {
+    "property": 3,
+    "image": "property/3/property_3_5a2cb385.jpg",
+    "description": null,
+    "uploaded_by": 2,
+    "date_uploaded": "2026-12-08T03:46:33.336Z"
+  }
+},
+{
+  "model": "harvest.propertyimage",
+  "pk": 3,
+  "fields": {
+    "property": 11,
+    "image": "property/11/property_11_ec710d77.jpg",
+    "description": "Les belles pêches à Michelle",
+    "uploaded_by": 4,
+    "date_uploaded": "2026-12-08T03:52:03.993Z"
+  }
+}
+]

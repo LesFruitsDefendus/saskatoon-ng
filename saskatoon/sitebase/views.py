@@ -251,7 +251,7 @@ def handler400(request, exception):
 
 
 def handler403(request, exception):
-    return render(request, 'app/errors/403.html')
+    return render(request, 'app/errors/403.html', status=403)
 
 
 def handler404(request, exception):
@@ -263,4 +263,4 @@ def handler500(request):
 
 
 def handler403_csrf_failue(request, reason=""):
-    return render(request, 'app/errors/403_csrf.html')
+    return render(request, 'app/errors/403_csrf.html', status=403)

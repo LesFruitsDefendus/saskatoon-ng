@@ -32,6 +32,7 @@ seq=(auth-group \
      harvest-harvest \
      harvest-harvestyield \
      harvest-comment \
+     harvest-propertyimage \
      harvest-requestforparticipation \
      sitebase-faqitem \
      sitebase-faqlist)
