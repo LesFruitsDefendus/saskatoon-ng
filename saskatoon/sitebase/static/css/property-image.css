@@ -1,0 +1,339 @@
+.detail-section-card {
+    margin-bottom: 0;
+    padding-bottom: 5px;
+}
+
+.upload-button {
+    padding-right: 0;
+}
+
+#imageLightboxModal {
+    --lightbox-bg: #f7f4fd;
+    --lightbox-description-height: 70px;
+    --lightbox-indicators-height: 44px;
+}
+
+#imageLightboxModal .modal-dialog {
+    width: 90vw;
+    max-width: 1220px;
+    height: 85vh;
+    margin: 5vh auto;
+}
+
+#imageLightboxModal .modal-content {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border: 1px solid #d9d4ec;
+    border-radius: 8px;
+    box-shadow: none;
+    background-color: var(--lightbox-bg);
+    overflow: hidden;
+}
+
+#imageLightboxModal .modal-body {
+    --lightbox-control-width: max(40px, 5cqw);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 3px;
+    container-type: inline-size;
+}
+
+#imageLightboxModal .close-btn {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--lightbox-control-width);
+    height: var(--lightbox-control-width);
+    z-index: 30;
+}
+
+#lightboxCarousel {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+#lightboxCarousel .carousel-inner {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+#lightboxCarousel .carousel-inner > .item {
+    height: 100%;
+    flex-direction: column;
+    justify-content: center;
+    container-type: size;
+}
+
+#lightboxCarousel .carousel-inner > .active,
+#lightboxCarousel .carousel-inner > .next,
+#lightboxCarousel .carousel-inner > .prev {
+    display: flex;
+}
+
+#imageCarousel .thumbnail,
+#lightboxCarousel .thumbnail {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 15px;
+    border: none;
+    box-shadow: none;
+}
+
+#imageCarousel .thumbnail {
+    background-color: #f5f5f5;
+    height: 400px;
+    container-type: size;
+}
+
+#imageCarousel:has(.carousel-indicators) .thumbnail {
+    padding-bottom: 40px;
+}
+
+#lightboxCarousel .thumbnail {
+    background-color: transparent;
+    flex: none;
+    padding-top: 20px;
+}
+
+#imageCarousel img.lightbox-trigger {
+    height: 100cqh;
+    max-width: 90cqw;
+    object-fit: cover;
+    cursor: pointer;
+}
+
+#lightboxCarousel img.lightbox-trigger {
+    max-height: calc(100cqh - 35px - var(--lightbox-description-height));
+    max-width: calc(100cqw - 2 * var(--lightbox-control-width));
+}
+
+.image-frame {
+    display: inline-block;
+}
+
+.carousel-control.left,
+.carousel-control.right {
+    background-image: none;
+    opacity: 0.6;
+}
+
+.carousel-control:hover,
+.carousel-control:focus-visible {
+    opacity: 1;
+}
+
+.carousel-control i {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: var(--saskatoon-primary);
+    text-shadow: none;
+}
+
+#imageCarousel .carousel-control {
+    width: 40px;
+}
+
+#lightboxCarousel .carousel-control {
+    width: calc(100% / 3);
+    top: 50px;
+    bottom: calc(var(--lightbox-indicators-height) + var(--lightbox-description-height));
+}
+
+#lightboxCarousel .carousel-control.left i {
+    left: calc(var(--lightbox-control-width) / 2);
+}
+
+#lightboxCarousel .carousel-control.right i {
+    left: auto;
+    right: calc(var(--lightbox-control-width) / 2);
+    transform: translate(50%, -50%);
+}
+
+.carousel-indicators {
+    bottom: 10px;
+    margin: 0;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+#lightboxCarousel .carousel-indicators {
+    position: static;
+    order: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: auto;
+    height: var(--lightbox-indicators-height);
+    flex: none;
+    padding-bottom: 12px;
+    transform: none;
+}
+
+.carousel-indicators li {
+    pointer-events: auto;
+    width: 10px;
+    height: 10px;
+    margin: 1px 4px;
+    border: 1px solid var(--saskatoon-primary);
+    border-radius: 50%;
+    background-color: #fff;
+    opacity: 1;
+}
+
+.carousel-indicators li.active {
+    width: 12px;
+    height: 12px;
+    margin: 0 3px;
+    background-color: var(--saskatoon-primary);
+}
+
+#lightboxCarousel .carousel-indicators li:not(.active) {
+    background-color: var(--lightbox-bg);
+}
+
+#imageCarousel .carousel-indicators li {
+    opacity: 0.75;
+}
+
+#lightboxCarousel .image-delete-form {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--lightbox-control-width);
+    height: var(--lightbox-control-width);
+}
+
+#lightboxCarousel .item.next .image-delete-form,
+#lightboxCarousel .item.prev .image-delete-form {
+    visibility: hidden;
+}
+
+#lightboxCarousel .image-description-cell {
+    flex: none;
+    max-height: var(--lightbox-description-height);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    overflow-y: auto;
+    text-align: center;
+    font-weight: bold;
+}
+
+#lightboxCarousel .image-description-cell p {
+    margin: 0;
+}
+
+#lightboxCarousel .image-description-cell .image-description-text {
+    margin: 0;
+}
+
+#lightboxCarousel .image-description-cell .image-description-view {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    align-self: stretch;
+}
+
+#lightboxCarousel .image-description-cell .image-description-view[hidden] {
+    display: none;
+}
+
+#lightboxCarousel .image-description-view::before {
+    content: "";
+}
+
+#lightboxCarousel .image-description-view .image-edit-toggle {
+    justify-self: start;
+}
+
+.image-description-cell .image-edit-form[hidden] {
+    display: none;
+}
+
+.image-description-cell .image-edit-form {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 560px) 1fr;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+}
+
+.image-description-cell .image-edit-textarea {
+    grid-column: 2;
+    resize: none;
+}
+
+.image-description-cell .image-edit-actions {
+    grid-column: 3;
+    justify-self: start;
+    display: flex;
+}
+
+.image-description-cell .image-edit-actions[hidden] {
+    visibility: hidden;
+}
+
+.image-description-cell .image-edit-actions .btn {
+    padding-left: 3px;
+    padding-right: 3px;
+}
+
+.image-description-cell .image-edit-cancel:hover,
+.image-description-cell .image-edit-cancel:focus {
+    color: var(--saskatoon-danger);
+}
+
+.image-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 200px;
+    border: 1px dashed #d9d4ec;
+    border-radius: 8px;
+    background-color: #f7f7f7;
+    color: #c4c4c4;
+}
+
+.image-placeholder i {
+    font-size: 64px;
+}
+
+.image-placeholder p {
+    margin: 8px 0 0;
+    font-size: 13px;
+}
+
+@media (max-width: 767px) {
+    #imageLightboxModal {
+        --lightbox-description-height: 100px;
+    }
+
+    #lightboxCarousel .image-description-cell {
+        padding: 8px 12px;
+    }
+
+    .image-description-cell .image-edit-form {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .image-description-cell .image-edit-actions {
+        justify-content: flex-end;
+    }
+}

@@ -16,9 +16,11 @@ from harvest.models import (
     Harvest,
     HarvestYield,
     Property,
+    PropertyImage,
     RequestForParticipation as RFP,
     TreeType,
 )
+from harvest.stats import Stats
 from harvest.utils import buffer_reservation_time, similar_properties
 from member.models import Actor, Organization
 from member.serializers import (
@@ -145,6 +147,12 @@ class CommentSerializer(serializers.ModelSerializer[Comment]):
         return tz.localtime(obj.date_updated).strftime(r'%a %b %-d %Y %-I:%M %p')
 
 
+class PropertyImageSerializer(serializers.ModelSerializer[PropertyImage]):
+    class Meta:
+        model = PropertyImage
+        fields = ['id', 'image', 'description', 'date_uploaded', 'uploaded_by']
+
+
 class PropertySerializer(serializers.ModelSerializer[Property]):
     class Meta:
         model = Property
@@ -172,6 +180,7 @@ class PropertySerializer(serializers.ModelSerializer[Property]):
     latitude = serializers.ReadOnlyField()
     status = serializers.ReadOnlyField()
     auth_email_date = serializers.SerializerMethodField()
+    images = PropertyImageSerializer(many=True, read_only=True)
 
     def get_owner(self, obj):
         if obj.owner:
@@ -664,31 +673,54 @@ def weight_field(**kwargs: Any) -> serializers.DecimalField:
     )
 
 
-class HighlightsSerializer(serializers.Serializer[Dict[str, Any]]):
+class StatsHighlightsSerializer(serializers.Serializer[Dict[str, Any]]):
     total_harvests = serializers.IntegerField()
     total_pickers = serializers.IntegerField()
     total_beneficiaries = serializers.IntegerField()
     total_weight = weight_field()
 
 
-class FruitRowSerializer(serializers.Serializer[Dict[str, Any]]):
+class FruitStatsRowSerializer(serializers.Serializer[Dict[str, Any]]):
     fruit_name = serializers.CharField(label=_("Fruit"))
     harvests = serializers.IntegerField(label=_("Harvests"))
     weight = weight_field(label=_("Weight (lbs)"))
 
 
+class FruitStatsRowSerializer(WeightStatsRowSerializer):
+    fruit_name = serializers.CharField()
+
+
+class NeighborhoodStatsRowSerializer(WeightStatsRowSerializer):
+    borough = serializers.CharField()
 class NeighborhoodRowSerializer(serializers.Serializer[Dict[str, Any]]):
     borough = serializers.CharField(label=_("Borough"))
     harvests = serializers.IntegerField(label=_("Harvests"))
     weight = weight_field(label=_("Weight (lbs)"))
 
 
+class BeneficiaryStatsRowSerializer(WeightStatsRowSerializer):
+    beneficiary = serializers.CharField()
 class BeneficiaryRowSerializer(serializers.Serializer[Dict[str, Any]]):
     beneficiary = serializers.CharField(label=_("Beneficiary"))
     harvests = serializers.IntegerField(label=_("Harvests"))
     weight = weight_field(label=_("Weight (lbs)"))
 
 
+class PickerStatsRowSerializer(serializers.Serializer[Dict[str, Any]]):
+    picker = serializers.CharField()
+    as_leader = serializers.IntegerField()
+    requests = serializers.IntegerField()
+    accepted = serializers.IntegerField()
+    as_recipient = serializers.IntegerField()
+    weight = weight_field()
+
+
+class StatsSerializer(serializers.Serializer[Stats]):
+    highlights = StatsHighlightsSerializer()
+    fruits = FruitStatsRowSerializer(many=True)
+    neighborhoods = NeighborhoodStatsRowSerializer(many=True)
+    beneficiaries = BeneficiaryStatsRowSerializer(many=True)
+    pickers = PickerStatsRowSerializer(many=True)
 class PickerRowSerializer(serializers.Serializer[Dict[str, Any]]):
     picker = serializers.CharField(label=_("Picker"))
     as_leader = serializers.IntegerField(label=_("Leader"))

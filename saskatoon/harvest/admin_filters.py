@@ -57,6 +57,22 @@ class PropertyHasLocationAdminFilter(SimpleListFilter):
         return queryset
 
 
+class PropertyHasImagesAdminFilter(SimpleListFilter):
+    """Check whether property has at least one image uploaded"""
+
+    title = "Has Image(s) Filter"
+    parameter_name = 'images'
+
+    def lookups(self, request, model_admin):
+        return [('0', 'No images'), ('1', 'Has Image(s)')]
+
+    def queryset(self, request, queryset):
+        value = self.value()
+        if value:
+            return queryset.exclude(images__isnull=bool(int(value)))
+        return queryset
+
+
 class OwnerHasNoEmailAdminFilter(SimpleListFilter):
     """Check if Property Owner has an email address"""
 
