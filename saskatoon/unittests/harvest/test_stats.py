@@ -16,6 +16,7 @@ from django.urls import reverse
 
 from harvest.api import StatsExportView, StatsView
 from harvest.models import Harvest, HarvestYield, RequestForParticipation as RFP
+from harvest.stats import Stats
 from member.models import Organization, Person
 
 pytestmark = pytest.mark.django_db
@@ -223,3 +224,28 @@ def test_stats_export_computes_without_page_load(core_client):
         get_export(core_client)
 
     compute.assert_called_once()
+
+
+def test_picker_requests_only_count_selected_harvests(db_with_fixtures):
+    # a picker who received fruit on some harvest
+    picker_yield = (
+        HarvestYield.objects.filter(recipient__person__isnull=False)
+        .select_related("harvest", "recipient__person")
+        .first()
+    )
+    assert picker_yield is not None
+    person = picker_yield.recipient.person
+    selected = picker_yield.harvest
+    other = Harvest.objects.exclude(pk=selected.pk).first()
+    assert other is not None
+
+    # control exactly which requests this picker has
+    RFP.objects.filter(person=person).delete()
+    RFP.objects.create(person=person, harvest=selected, status=RFP.Status.ACCEPTED)
+    RFP.objects.create(person=person, harvest=other, status=RFP.Status.ACCEPTED)
+
+    stats = Stats(Harvest.objects.filter(pk=selected.pk))
+    row = next(r for r in stats.pickers if r["picker"] == person)
+
+    assert row["requests"] == 1
+    assert row["accepted"] == 1

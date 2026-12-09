@@ -98,7 +98,7 @@ class Stats:
         )
         rfps = {
             r["person"]: r
-            for r in RFP.objects.filter(person__in=ids)
+            for r in RFP.objects.filter(person__in=ids, harvest__in=self.harvests)
             .values("person")
             .annotate(
                 requests=Count("id"),
