@@ -1,5 +1,5 @@
 import csv
-from typing import Any, Callable
+from typing import Any
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -26,18 +26,23 @@ from harvest.models import (
     RequestForParticipation as RFP,
 )
 from harvest.serializers import (
+    BeneficiaryStatsRowSerializer,
     EquipmentSerializer,
+    FruitStatsRowSerializer,
     HarvestDetailSerializer,
     HarvestListSerializer,
     HarvestMapSerializer,
     HarvestSerializer,
+    NeighborhoodStatsRowSerializer,
+    PickerStatsRowSerializer,
     PropertyListSerializer,
     PropertyMapSerializer,
     PropertySerializer,
     RequestForParticipationSerializer,
     StatsSerializer,
 )
-from member.models import Organization, Person
+from harvest.stats import Stats
+from member.models import Organization
 from member.permissions import (
     IsCoreOrAdmin,
     IsPickLeaderOrCoreOrAdmin,
@@ -358,7 +363,7 @@ class StatsView(LoginRequiredMixin, generics.ListAPIView[Harvest]):
     template_name = "app/stats.html"
     queryset = Harvest.objects.filter(status=Harvest.Status.SUCCEEDED)
     filterset_class = HarvestFilter
-    StatTables = list[tuple[str, StrOrPromise, Callable[..., Any], Any]]
+    StatTables = list[tuple[str, StrOrPromise, Any]]
 
     def stats_cache_key(self) -> str:
         season = self.request.query_params.get("season") or "all"
@@ -373,42 +378,24 @@ class StatsView(LoginRequiredMixin, generics.ListAPIView[Harvest]):
 
     def stat_tables(self) -> StatTables:
         return [
-            ("fruits", _("Total per Fruit"), self.per_fruit, FruitRowSerializer),
-            (
-                "neighborhoods",
-                _("Total per Borough"),
-                self.per_neighborhood,
-                NeighborhoodRowSerializer,
-            ),
-            (
-                "beneficiaries",
-                _("Total per Beneficiary"),
-                self.per_beneficiary,
-                BeneficiaryRowSerializer,
-            ),
-            ("pickers", _("Total per Picker"), self.per_picker, PickerRowSerializer),
+            ("fruits", _("Total per Fruit"), FruitStatsRowSerializer),
+            ("neighborhoods", _("Total per Borough"), NeighborhoodStatsRowSerializer),
+            ("beneficiaries", _("Total per Beneficiary"), BeneficiaryStatsRowSerializer),
+            ("pickers", _("Total per Picker"), PickerStatsRowSerializer),
         ]
 
-    def get_stats(self):
+    def get_stats(self) -> dict[str, Any]:
         harvests = self.filter_queryset(self.get_queryset())
-
-        if not harvests.exists():
-            messages.error(request, _("No harvests found for the selected season(s)"))
-
-        stats = Stats(harvests, lang=request.LANGUAGE_CODE)
-
-        return Response(
-        yields = HarvestYield.objects.filter(harvest__in=harvests)
+        serializer = StatsSerializer(Stats(harvests, lang=self.request.LANGUAGE_CODE))
         data: dict[str, Any] = {
             "season": self.request.query_params.get("season"),
             "seasons": [c[0] for c in Harvest.SEASON_CHOICES],
-            "highlights": HighlightsSerializer(self.highlights(harvests, yields)).data,
+            **serializer.data,
         }
         data["tables"] = []
-        for name, title, build, serializer in self.stat_tables():
-            rows = serializer(build(harvests, yields), many=True).data
-            fields = serializer().fields
-            data[name] = rows
+        for name, title, row_serializer in self.stat_tables():
+            fields = row_serializer().fields
+            rows = data[name]
             data["tables"].append(
                 {
                     "title": str(title),
@@ -417,33 +404,6 @@ class StatsView(LoginRequiredMixin, generics.ListAPIView[Harvest]):
                 }
             )
         return data
-
-    def highlights(self, harvests, yields):
-        return {
-            "total_harvests": harvests.count(),
-            "total_weight": yields.aggregate(w=WEIGHT)["w"] or 0,
-            "total_pickers": yields.values("recipient").distinct().count(),
-            "total_beneficiaries": Organization.objects.filter(
-                pk__in=yields.values("recipient")
-            ).count(),
-        }
-
-    def per_fruit(self, harvests, yields):
-        lang = self.request.LANGUAGE_CODE
-        weights = {
-            r["tree"]: r["weight"]
-            for r in yields.values("tree").annotate(weight=WEIGHT).order_by()
-        }
-        # harvests whose trees include the fruit, yielded or not
-        counts = dict(harvests.values_list("trees").annotate(n=Count("id")).order_by())
-        return [
-            {
-                "season": request.query_params.get("season"),
-                "seasons": [c[0] for c in Harvest.SEASON_CHOICES],
-                **StatsSerializer(stats).data,
-            }
-            for p in Person.objects.filter(pk__in=ids).order_by("first_name")
-        ]
 
 
 class StatsExportView(StatsView):

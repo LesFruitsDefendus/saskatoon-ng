@@ -686,33 +686,25 @@ class FruitStatsRowSerializer(serializers.Serializer[Dict[str, Any]]):
     weight = weight_field(label=_("Weight (lbs)"))
 
 
-class FruitStatsRowSerializer(WeightStatsRowSerializer):
-    fruit_name = serializers.CharField()
-
-
-class NeighborhoodStatsRowSerializer(WeightStatsRowSerializer):
-    borough = serializers.CharField()
-class NeighborhoodRowSerializer(serializers.Serializer[Dict[str, Any]]):
+class NeighborhoodStatsRowSerializer(serializers.Serializer[Dict[str, Any]]):
     borough = serializers.CharField(label=_("Borough"))
     harvests = serializers.IntegerField(label=_("Harvests"))
     weight = weight_field(label=_("Weight (lbs)"))
 
 
-class BeneficiaryStatsRowSerializer(WeightStatsRowSerializer):
-    beneficiary = serializers.CharField()
-class BeneficiaryRowSerializer(serializers.Serializer[Dict[str, Any]]):
+class BeneficiaryStatsRowSerializer(serializers.Serializer[Dict[str, Any]]):
     beneficiary = serializers.CharField(label=_("Beneficiary"))
     harvests = serializers.IntegerField(label=_("Harvests"))
     weight = weight_field(label=_("Weight (lbs)"))
 
 
 class PickerStatsRowSerializer(serializers.Serializer[Dict[str, Any]]):
-    picker = serializers.CharField()
-    as_leader = serializers.IntegerField()
-    requests = serializers.IntegerField()
-    accepted = serializers.IntegerField()
-    as_recipient = serializers.IntegerField()
-    weight = weight_field()
+    picker = serializers.CharField(label=_("Picker"))
+    as_leader = serializers.IntegerField(label=_("Leader"))
+    requests = serializers.IntegerField(label=_("Request"))
+    accepted = serializers.IntegerField(label=_("Accepted"))
+    as_recipient = serializers.IntegerField(label=_("Recipient"))
+    weight = weight_field(label=_("Weight (lbs)"))
 
 
 class StatsSerializer(serializers.Serializer[Stats]):
@@ -721,10 +713,3 @@ class StatsSerializer(serializers.Serializer[Stats]):
     neighborhoods = NeighborhoodStatsRowSerializer(many=True)
     beneficiaries = BeneficiaryStatsRowSerializer(many=True)
     pickers = PickerStatsRowSerializer(many=True)
-class PickerRowSerializer(serializers.Serializer[Dict[str, Any]]):
-    picker = serializers.CharField(label=_("Picker"))
-    as_leader = serializers.IntegerField(label=_("Leader"))
-    requests = serializers.IntegerField(label=_("Request"))
-    accepted = serializers.IntegerField(label=_("Accepted"))
-    as_recipient = serializers.IntegerField(label=_("Recipient"))
-    weight = weight_field(label=_("Weight (lbs)"))
