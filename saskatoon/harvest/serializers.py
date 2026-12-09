@@ -18,6 +18,7 @@ from harvest.models import (
     RequestForParticipation as RFP,
     TreeType,
 )
+from harvest.stats import Stats
 from harvest.utils import buffer_reservation_time, similar_properties
 from member.models import Actor, Organization
 from member.serializers import (
@@ -661,34 +662,42 @@ def weight_field() -> serializers.DecimalField:
     return serializers.DecimalField(coerce_to_string=False, max_digits=10, decimal_places=2)
 
 
-class HighlightsSerializer(serializers.Serializer[Dict[str, Any]]):
+class StatsHighlightsSerializer(serializers.Serializer[Dict[str, Any]]):
     total_harvests = serializers.IntegerField()
     total_pickers = serializers.IntegerField()
     total_beneficiaries = serializers.IntegerField()
     total_weight = weight_field()
 
 
-class WeightRowSerializer(serializers.Serializer[Dict[str, Any]]):
+class WeightStatsRowSerializer(serializers.Serializer[Dict[str, Any]]):
     harvests = serializers.IntegerField()
     weight = weight_field()
 
 
-class FruitRowSerializer(WeightRowSerializer):
+class FruitStatsRowSerializer(WeightStatsRowSerializer):
     fruit_name = serializers.CharField()
 
 
-class NeighborhoodRowSerializer(WeightRowSerializer):
+class NeighborhoodStatsRowSerializer(WeightStatsRowSerializer):
     borough = serializers.CharField()
 
 
-class BeneficiaryRowSerializer(WeightRowSerializer):
+class BeneficiaryStatsRowSerializer(WeightStatsRowSerializer):
     beneficiary = serializers.CharField()
 
 
-class PickerRowSerializer(serializers.Serializer[Dict[str, Any]]):
+class PickerStatsRowSerializer(serializers.Serializer[Dict[str, Any]]):
     picker = serializers.CharField()
     as_leader = serializers.IntegerField()
     requests = serializers.IntegerField()
     accepted = serializers.IntegerField()
     as_recipient = serializers.IntegerField()
     weight = weight_field()
+
+
+class StatsSerializer(serializers.Serializer[Stats]):
+    highlights = StatsHighlightsSerializer()
+    fruits = FruitStatsRowSerializer(many=True)
+    neighborhoods = NeighborhoodStatsRowSerializer(many=True)
+    beneficiaries = BeneficiaryStatsRowSerializer(many=True)
+    pickers = PickerStatsRowSerializer(many=True)

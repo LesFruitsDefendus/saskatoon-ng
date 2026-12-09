@@ -1,8 +1,5 @@
-from typing import Any, Callable
-
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db.models import Count, F, Q, Sum
 from django.http import HttpResponseRedirect
 from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
@@ -20,28 +17,23 @@ from harvest.filters import (
 from harvest.models import (
     Equipment,
     Harvest,
-    HarvestYield,
     Property,
     RequestForParticipation as RFP,
-    TreeType,
 )
 from harvest.serializers import (
-    BeneficiaryRowSerializer,
     EquipmentSerializer,
-    FruitRowSerializer,
     HarvestDetailSerializer,
     HarvestListSerializer,
     HarvestMapSerializer,
     HarvestSerializer,
-    HighlightsSerializer,
-    NeighborhoodRowSerializer,
-    PickerRowSerializer,
     PropertyListSerializer,
     PropertyMapSerializer,
     PropertySerializer,
     RequestForParticipationSerializer,
+    StatsSerializer,
 )
-from member.models import Organization, Person
+from harvest.stats import Stats
+from member.models import Organization
 from member.permissions import (
     IsCoreOrAdmin,
     IsPickLeaderOrCoreOrAdmin,
@@ -357,9 +349,6 @@ class RFPViewset(LoginRequiredMixin, viewsets.ModelViewSet[RFP]):
         )
 
 
-WEIGHT = Sum("total_in_lb")
-
-
 class StatsView(LoginRequiredMixin, generics.ListAPIView[Harvest]):
     permission_classes = [IsCoreOrAdmin]
     template_name = "app/stats.html"
@@ -368,119 +357,16 @@ class StatsView(LoginRequiredMixin, generics.ListAPIView[Harvest]):
 
     def list(self, request, *args, **kwargs):
         harvests = self.filter_queryset(self.get_queryset())
-        yields = HarvestYield.objects.filter(harvest__in=harvests)
 
         if not harvests.exists():
             messages.error(request, _("No harvests found for the selected season(s)"))
 
-        stat_tables: list[tuple[str, Callable[..., Any], Any]] = [
-            ("fruits", self.per_fruit, FruitRowSerializer),
-            ("neighborhoods", self.per_neighborhood, NeighborhoodRowSerializer),
-            ("beneficiaries", self.per_beneficiary, BeneficiaryRowSerializer),
-            ("pickers", self.per_picker, PickerRowSerializer),
-        ]
+        stats = Stats(harvests, lang=request.LANGUAGE_CODE)
 
-        data = {
-            "season": request.query_params.get("season"),
-            "seasons": [c[0] for c in Harvest.SEASON_CHOICES],
-            "highlights": HighlightsSerializer(self.highlights(harvests, yields)).data,
-        }
-        for name, build, serializer in stat_tables:
-            data[name] = serializer(build(harvests, yields), many=True).data
-
-        return Response(data)
-
-    def highlights(self, harvests, yields):
-        return {
-            "total_harvests": harvests.count(),
-            "total_weight": yields.aggregate(w=WEIGHT)["w"] or 0,
-            "total_pickers": yields.values("recipient").distinct().count(),
-            "total_beneficiaries": Organization.objects.filter(
-                pk__in=yields.values("recipient")
-            ).count(),
-        }
-
-    def per_fruit(self, harvests, yields, lang="fr"):
-        lang = self.request.LANGUAGE_CODE
-        weights = {
-            r["tree"]: r["weight"]
-            for r in yields.values("tree").annotate(weight=WEIGHT).order_by()
-        }
-        # harvests whose trees include the fruit, yielded or not
-        counts = dict(harvests.values_list("trees").annotate(n=Count("id")).order_by())
-        return [
+        return Response(
             {
-                "fruit_name": tree.get_fruit_name(lang),
-                "harvests": counts.get(tree.pk, 0),
-                "weight": weights[tree.pk],
+                "season": request.query_params.get("season"),
+                "seasons": [c[0] for c in Harvest.SEASON_CHOICES],
+                **StatsSerializer(stats).data,
             }
-            for tree in TreeType.objects.filter(pk__in=list(weights))
-        ]
-
-    def per_neighborhood(self, harvests, yields):
-        rows = (
-            yields.filter(harvest__property__neighborhood__isnull=False)
-            .values(borough=F("harvest__property__neighborhood__name"))
-            .annotate(weight=WEIGHT)
-            .order_by("borough")
         )
-        # every succeeded harvest in the neighborhood, with or without yields
-        counts = dict(
-            harvests.values_list("property__neighborhood__name").annotate(n=Count("id")).order_by()
-        )
-        return [{**r, "harvests": counts.get(r["borough"], 0)} for r in rows]
-
-    def per_beneficiary(self, harvests, yields):
-        rows = {
-            r["recipient"]: r
-            for r in yields.filter(recipient__organization__is_beneficiary=True)
-            .values("recipient")
-            # BUG: counts yield rows, not harvests
-            .annotate(weight=WEIGHT, harvests=Count("id"))
-            .order_by()
-        }
-        return [
-            {
-                "beneficiary": org,
-                "harvests": rows[org.pk]["harvests"],
-                "weight": rows[org.pk]["weight"],
-            }
-            for org in Organization.objects.filter(pk__in=list(rows))
-        ]
-
-    def per_picker(self, harvests, yields):
-        received = {
-            r["recipient"]: r
-            for r in yields.filter(recipient__person__isnull=False)
-            .values("recipient")
-            .annotate(weight=WEIGHT, as_recipient=Count("id"))
-            .order_by()
-        }
-        ids = list(received)
-        led = dict(
-            harvests.filter(pick_leader__person__in=ids)
-            .values_list("pick_leader__person")
-            .annotate(n=Count("id"))
-            .order_by()
-        )
-        rfps = {
-            r["person"]: r
-            for r in RFP.objects.filter(person__in=ids)
-            .values("person")
-            .annotate(
-                requests=Count("id"),
-                accepted=Count("id", filter=Q(status=RFP.Status.ACCEPTED)),
-            )
-            .order_by()
-        }
-        return [
-            {
-                "picker": p,
-                "as_leader": led.get(p.pk, 0),
-                "requests": rfps.get(p.pk, {}).get("requests", 0),
-                "accepted": rfps.get(p.pk, {}).get("accepted", 0),
-                "as_recipient": received[p.pk]["as_recipient"],
-                "weight": received[p.pk]["weight"],
-            }
-            for p in Person.objects.filter(pk__in=ids).order_by("first_name")
-        ]
