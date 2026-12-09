@@ -50,9 +50,9 @@
             "id": 2,
             "status": "ready",
             "status_display": "Ready",
-            "start_date": "2026-11-24",
+            "start_date": "2027-12-24",
             "start_time": "3:00 PM",
-            "end_date": "2026-11-24",
+            "end_date": "2027-12-24",
             "ended": false,
             "date_range": "",
             "pick_leader": {
@@ -262,6 +262,22 @@
     "latitude": 45.514527,
     "status": "authorized",
     "auth_email_date": null,
+    "images": [
+        {
+            "id": 2,
+            "image": "http://testserver/media/property/3/property_3_5a2cb385.jpg",
+            "description": null,
+            "date_uploaded": "2026-12-07T22:46:33.336000-05:00",
+            "uploaded_by": 2
+        },
+        {
+            "id": 1,
+            "image": "http://testserver/media/property/3/property_3_902d6d19.jpg",
+            "description": "Green apples",
+            "date_uploaded": "2026-12-07T22:45:48.914000-05:00",
+            "uploaded_by": 7
+        }
+    ],
     "is_active": true,
     "authorized": true,
     "pending": false,
