@@ -745,6 +745,15 @@ class EquipmentForm(forms.ModelForm[Equipment]):
             'owner': _('Equipment Point'),
         }
 
+    def clean(self):
+        cleaned_data = super(EquipmentForm, self).clean()
+        owner = self.cleaned_data.get('owner')
+        if not owner:
+            raise forms.ValidationError(_('An owner is required.'))
+        if not Organization.objects.filter(pk=owner.pk, is_equipment_point=True).exists():
+            raise forms.ValidationError(_('The owner must be an equipment point.'))
+        return cleaned_data
+
 
 class PropertyImageForm(forms.ModelForm[PropertyImage]):
     """Property image form"""
