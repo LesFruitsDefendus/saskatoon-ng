@@ -22,7 +22,10 @@ class Stats:
         return {
             "total_harvests": self.harvests.count(),
             "total_weight": self.yields.aggregate(w=WEIGHT)["w"] or 0,
-            "total_pickers": self.yields.values("recipient").distinct().count(),
+            "total_pickers": self.yields.filter(recipient__person__isnull=False)
+            .values("recipient")
+            .distinct()
+            .count(),
             "total_beneficiaries": Organization.objects.filter(
                 pk__in=self.yields.values("recipient")
             ).count(),

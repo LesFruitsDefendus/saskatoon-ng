@@ -63,11 +63,8 @@ def test_stats_all_seasons(core_client):
     data = get_stats(core_client)
 
     assert data["season"] is None
-    # BUG: counts every distinct yield recipient, organizations included
-    assert (
-        data["highlights"]["total_pickers"]
-        == len(data["pickers"]) + data["highlights"]["total_beneficiaries"]
-    )
+    assert data["highlights"]["total_pickers"] == len(data["pickers"])
+    assert data["highlights"]["total_beneficiaries"] == len(data["beneficiaries"])
 
 
 def test_stats_tables_match_highlights(core_client):
