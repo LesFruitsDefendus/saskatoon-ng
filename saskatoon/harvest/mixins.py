@@ -6,7 +6,9 @@ from django.contrib.auth.mixins import (
     PermissionRequiredMixin,
 )
 from django.http import HttpRequest, HttpResponse
+from django.urls import reverse_lazy
 
+from member.models import Organization
 from member.permissions import is_core_or_admin
 
 
@@ -37,3 +39,21 @@ class UploaderOrAdminRequiredMixin(LoginRequiredMixin, PermissionRequiredMixin):
     def has_permission(self):
         user = self.request.user
         return self.get_object().uploaded_by == user or is_core_or_admin(user)
+
+
+class EquipmentOrganizationMixin:
+    """Return to the Organization page the equipment form was opened from."""
+
+    request: HttpRequest
+
+    def get_organization(self):
+        try:
+            return Organization.objects.get(actor_id=self.request.GET['aid'])
+        except (KeyError, Organization.DoesNotExist):
+            return None
+
+    def get_success_url(self):
+        org = self.get_organization()
+        if org:
+            return reverse_lazy('organization-detail', kwargs={'pk': org.actor_id})
+        return reverse_lazy('home')
