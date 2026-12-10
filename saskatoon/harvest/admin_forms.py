@@ -9,6 +9,7 @@ from harvest.models import (
     HarvestYield,
     RequestForParticipation as RFP,
 )
+from member.models import Organization
 
 
 class RFPPersonInline(admin.TabularInline[RFP, RFP]):
@@ -30,16 +31,19 @@ class HarvestImageInline(admin.TabularInline[HarvestImage, HarvestImage]):
 class EquipmentAdminForm(forms.ModelForm[Equipment]):
     def clean(self):
         cleaned_data = super(EquipmentAdminForm, self).clean()
-        bool1 = bool(self.cleaned_data['property'])
-        bool2 = bool(self.cleaned_data['owner'])
-        if not (bool1 != bool2):
-            raise forms.ValidationError('Fill in one of the two fields: property or owner.')
+        owner = self.cleaned_data.get('owner')
+        if not owner:
+            raise forms.ValidationError('An owner is required.')
+        if not Organization.objects.filter(pk=owner.pk, is_equipment_point=True).exists():
+            raise forms.ValidationError('The owner must be an equipment point.')
         return cleaned_data
 
     class Meta:
         model = Equipment
-        fields = '__all__'
+        exclude = ['property']
         widgets = {
-            'property': autocomplete.ModelSelect2('property-autocomplete'),
-            'owner': autocomplete.ModelSelect2('actor-autocomplete'),
+            'owner': autocomplete.ModelSelect2('equipmentpoint-autocomplete'),
+        }
+        labels = {
+            'owner': 'Equipment Point',
         }
