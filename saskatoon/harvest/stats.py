@@ -75,8 +75,7 @@ class Stats:
             r["recipient"]: r
             for r in self.yields.filter(recipient__organization__is_beneficiary=True)
             .values("recipient")
-            # BUG: counts yield rows, not harvests
-            .annotate(weight=WEIGHT, harvests=Count("id"))
+            .annotate(weight=WEIGHT, harvests=Count("harvest", distinct=True))
             .order_by()
         }
         return [
@@ -94,16 +93,10 @@ class Stats:
             r["recipient"]: r
             for r in self.yields.filter(recipient__person__isnull=False)
             .values("recipient")
-            .annotate(weight=WEIGHT, as_recipient=Count("id"))
+            .annotate(weight=WEIGHT, as_recipient=Count("harvest", distinct=True))
             .order_by()
         }
         ids = list(received)
-        led = dict(
-            self.harvests.filter(pick_leader__person__in=ids)
-            .values_list("pick_leader__person")
-            .annotate(n=Count("id"))
-            .order_by()
-        )
         rfps = {
             r["person"]: r
             for r in RFP.objects.filter(person__in=ids, harvest__in=self.harvests)
@@ -117,11 +110,23 @@ class Stats:
         return [
             {
                 "picker": p,
-                "as_leader": led.get(p.pk, 0),
                 "requests": rfps.get(p.pk, {}).get("requests", 0),
                 "accepted": rfps.get(p.pk, {}).get("accepted", 0),
                 "as_recipient": received[p.pk]["as_recipient"],
                 "weight": received[p.pk]["weight"],
             }
             for p in Person.objects.filter(pk__in=ids).order_by("first_name")
+        ]
+
+    @property
+    def pick_leaders(self):
+        led = dict(
+            self.harvests.filter(pick_leader__person__isnull=False)
+            .values_list("pick_leader__person")
+            .annotate(n=Count("id"))
+            .order_by()
+        )
+        return [
+            {"pick_leader": p, "harvests": led[p.pk]}
+            for p in Person.objects.filter(pk__in=list(led)).order_by("first_name")
         ]
