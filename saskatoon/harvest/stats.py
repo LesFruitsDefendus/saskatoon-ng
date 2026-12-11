@@ -70,8 +70,7 @@ class Stats:
             r["recipient"]: r
             for r in self.yields.filter(recipient__organization__is_beneficiary=True)
             .values("recipient")
-            # BUG: counts yield rows, not harvests
-            .annotate(weight=WEIGHT, harvests=Count("id"))
+            .annotate(weight=WEIGHT, harvests=Count("harvest", distinct=True))
             .order_by()
         }
         return [
@@ -89,7 +88,7 @@ class Stats:
             r["recipient"]: r
             for r in self.yields.filter(recipient__person__isnull=False)
             .values("recipient")
-            .annotate(weight=WEIGHT, as_recipient=Count("id"))
+            .annotate(weight=WEIGHT, as_recipient=Count("harvest", distinct=True))
             .order_by()
         }
         ids = list(received)

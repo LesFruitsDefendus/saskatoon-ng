@@ -140,8 +140,8 @@ def test_stats_beneficiary_rows(core_client):
     add_yields(org, count=2, lbs=3)
     after = find_row(core_client, "beneficiaries", "beneficiary", org)
 
-    # BUG: harvests counts yield rows, so 2 yields from 1 harvest adds 2
-    assert after["harvests"] - before["harvests"] == 2
+    # 2 yields on a harvest the org already received from: same harvest, no new count
+    assert after["harvests"] == before["harvests"]
     assert after["weight"] - before["weight"] == pytest.approx(6)
 
 
@@ -154,8 +154,8 @@ def test_stats_picker_rows(core_client):
     RFP.objects.create(harvest_id=1, person=person, status=RFP.Status.DECLINED)
     after = find_row(core_client, "pickers", "picker", person)
 
-    # BUG: as_recipient counts yield rows, so 2 yields from 1 harvest adds 2
-    assert after["as_recipient"] - before["as_recipient"] == 2
+    # 2 yields from one new harvest: counted as 1 harvest, not 2
+    assert after["as_recipient"] - before["as_recipient"] == 1
     assert after["weight"] - before["weight"] == pytest.approx(6)
     assert after["requests"] - before["requests"] == 1
     assert after["accepted"] == before["accepted"]
