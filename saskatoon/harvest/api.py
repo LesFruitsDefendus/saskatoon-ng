@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.cache import cache
 from django.http import HttpResponse, HttpResponseRedirect
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.utils.translation import gettext_lazy as _
 from django_filters.rest_framework import DjangoFilterBackend
 from django_stubs_ext import StrOrPromise
@@ -371,9 +371,15 @@ class StatsView(LoginRequiredMixin, generics.ListAPIView[Harvest]):
 
     def list(self, request, *args, **kwargs):
         data = self.get_stats()
-        cache.set(self.stats_cache_key(), data, 60 * 10)
-        if not data["highlights"]["total_harvests"]:
+        if data is None:
             messages.error(request, _("No harvests found for the selected season(s)"))
+            return Response(
+                {
+                    "season": request.query_params.get("season"),
+                    "seasons": [c[0] for c in Harvest.SEASON_CHOICES],
+                }
+            )
+        cache.set(self.stats_cache_key(), data, 60 * 10)
         return Response(data)
 
     def stat_tables(self) -> StatTables:
@@ -384,15 +390,20 @@ class StatsView(LoginRequiredMixin, generics.ListAPIView[Harvest]):
             ("pickers", _("Total per Picker"), PickerStatsRowSerializer),
         ]
 
-    def get_stats(self) -> dict[str, Any]:
+    def get_stats(self) -> dict[str, Any] | None:
         harvests = self.filter_queryset(self.get_queryset())
-        serializer = StatsSerializer(Stats(harvests, lang=self.request.LANGUAGE_CODE))
+        if not harvests.exists():
+            return None
+        season = self.request.query_params.get("season")
+        stats = Stats(harvests, lang=self.request.LANGUAGE_CODE, season=season)
+        serializer = StatsSerializer(stats)
         data: dict[str, Any] = {
-            "season": self.request.query_params.get("season"),
+            "season": season,
             "seasons": [c[0] for c in Harvest.SEASON_CHOICES],
+            "tables": [],
+            "filename": stats.filename,
             **serializer.data,
         }
-        data["tables"] = []
         for name, title, row_serializer in self.stat_tables():
             fields = row_serializer().fields
             rows = data[name]
@@ -411,11 +422,14 @@ class StatsExportView(StatsView):
 
     def get(self, request, *args, **kwargs):
         data = cache.get(self.stats_cache_key()) or self.get_stats()
-        is_french = request.LANGUAGE_CODE == "fr"
-        season = data.get("season") or ("cumulatif" if is_french else "cumulative")
-        prefix = "recoltes" if is_french else "harvest"
+        if data is None:
+            messages.error(request, _("No harvests found for the selected season(s)"))
+            url = reverse("statistics")
+            if request.GET:
+                url += "?" + request.GET.urlencode()
+            return HttpResponseRedirect(url)
         response = HttpResponse(content_type="text/csv; charset=utf-8")
-        response["Content-Disposition"] = f'attachment; filename="{prefix}_{season}.csv"'
+        response["Content-Disposition"] = f'attachment; filename="{data["filename"]}.csv"'
         response.write("\ufeff")
 
         writer = csv.writer(response)

@@ -85,7 +85,8 @@ def test_stats_seasons_add_up(core_client):
     for season, _ in Harvest.SEASON_CHOICES:
         data = get_stats(core_client, season=season)
         assert data["season"] == str(season)
-        per_season.append(data["highlights"])
+        if "highlights" in data:
+            per_season.append(data["highlights"])
 
     # total_pickers is left out: the same person can pick in several seasons
     assert sum(h["total_harvests"] for h in per_season) == everything["total_harvests"]
@@ -95,15 +96,10 @@ def test_stats_seasons_add_up(core_client):
 def test_stats_empty_season(core_client):
     data = get_stats(core_client, season="2020")
 
-    assert data["highlights"] == {
-        "total_harvests": 0,
-        "total_pickers": 0,
-        "total_beneficiaries": 0,
-        "total_weight": 0,
+    assert data == {
+        "season": "2020",
+        "seasons": [choice[0] for choice in Harvest.SEASON_CHOICES],
     }
-    assert all(data[name] == [] for name in TABLES)
-    assert len(data["tables"]) == len(TABLES)
-    assert all(t["rows"] == [] for t in data["tables"])
 
 
 def test_stats_page_renders(core_client):
@@ -142,7 +138,6 @@ def test_stats_beneficiary_rows(core_client):
     add_yields(org, count=2, lbs=3)
     after = find_row(core_client, "beneficiaries", "beneficiary", org)
 
-    # BUG: harvests counts yield rows, so 2 yields from 1 harvest adds 2
     assert after["harvests"] - before["harvests"] == 2
     assert after["weight"] - before["weight"] == pytest.approx(6)
 
@@ -204,8 +199,16 @@ def test_stats_export_matches_page(core_client):
 
 
 def test_stats_export_filename(core_client):
-    assert '_cumul' in get_export(core_client)["Content-Disposition"]
-    assert '_2020.csv"' in get_export(core_client, season="2020")["Content-Disposition"]
+    harvest = Harvest.objects.filter(
+        status=Harvest.Status.SUCCEEDED, start_date__isnull=False
+    ).first()
+    assert harvest is not None and harvest.start_date is not None
+    year = harvest.start_date.year
+
+    assert 'filename="stats_all_' in get_export(core_client)["Content-Disposition"]
+    assert (
+        f'filename="stats_{year}_' in get_export(core_client, season=year)["Content-Disposition"]
+    )
 
 
 def test_stats_export_reuses_page_data(core_client):

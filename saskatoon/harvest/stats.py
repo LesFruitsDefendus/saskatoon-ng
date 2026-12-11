@@ -12,10 +12,15 @@ WEIGHT = Sum("total_in_lb")
 
 
 class Stats:
-    def __init__(self, harvests: QuerySet[Harvest], lang: str = "fr"):
+    def __init__(self, harvests: QuerySet[Harvest], lang: str = "fr", season: str | None = None):
         self.harvests = harvests
         self.yields = HarvestYield.objects.filter(harvest__in=harvests)
         self.lang = lang
+        self.season = season
+
+    @property
+    def filename(self) -> str:
+        return f"stats_{self.season or 'all'}_{self.lang}"
 
     @property
     def highlights(self):
