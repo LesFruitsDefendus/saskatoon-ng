@@ -1,9 +1,14 @@
+import csv
+from typing import Any
+
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.http import HttpResponseRedirect
-from django.urls import reverse_lazy
+from django.core.cache import cache
+from django.http import HttpResponse, HttpResponseRedirect
+from django.urls import reverse, reverse_lazy
 from django.utils.translation import gettext_lazy as _
 from django_filters.rest_framework import DjangoFilterBackend
+from django_stubs_ext import StrOrPromise
 from rest_framework import generics, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.filters import SearchFilter
@@ -21,11 +26,15 @@ from harvest.models import (
     RequestForParticipation as RFP,
 )
 from harvest.serializers import (
+    BeneficiaryStatsRowSerializer,
     EquipmentSerializer,
+    FruitStatsRowSerializer,
     HarvestDetailSerializer,
     HarvestListSerializer,
     HarvestMapSerializer,
     HarvestSerializer,
+    NeighborhoodStatsRowSerializer,
+    PickerStatsRowSerializer,
     PropertyListSerializer,
     PropertyMapSerializer,
     PropertySerializer,
@@ -354,19 +363,80 @@ class StatsView(LoginRequiredMixin, generics.ListAPIView[Harvest]):
     template_name = "app/stats.html"
     queryset = Harvest.objects.filter(status=Harvest.Status.SUCCEEDED)
     filterset_class = HarvestFilter
+    StatTables = list[tuple[str, StrOrPromise, Any]]
+
+    def stats_cache_key(self) -> str:
+        season = self.request.query_params.get("season") or "all"
+        return f"stats:{self.request.user.pk}:{self.request.LANGUAGE_CODE}:{season}"
 
     def list(self, request, *args, **kwargs):
-        harvests = self.filter_queryset(self.get_queryset())
-
-        if not harvests.exists():
+        data = self.get_stats()
+        if data is None:
             messages.error(request, _("No harvests found for the selected season(s)"))
+            return Response(
+                {
+                    "season": request.query_params.get("season"),
+                    "seasons": [c[0] for c in Harvest.SEASON_CHOICES],
+                }
+            )
+        cache.set(self.stats_cache_key(), data, 60 * 10)
+        return Response(data)
 
-        stats = Stats(harvests, lang=request.LANGUAGE_CODE)
+    def stat_tables(self) -> StatTables:
+        return [
+            ("fruits", _("Total per Fruit"), FruitStatsRowSerializer),
+            ("neighborhoods", _("Total per Borough"), NeighborhoodStatsRowSerializer),
+            ("beneficiaries", _("Total per Beneficiary"), BeneficiaryStatsRowSerializer),
+            ("pickers", _("Total per Picker"), PickerStatsRowSerializer),
+        ]
 
-        return Response(
-            {
-                "season": request.query_params.get("season"),
-                "seasons": [c[0] for c in Harvest.SEASON_CHOICES],
-                **StatsSerializer(stats).data,
-            }
-        )
+    def get_stats(self) -> dict[str, Any] | None:
+        harvests = self.filter_queryset(self.get_queryset())
+        if not harvests.exists():
+            return None
+        season = self.request.query_params.get("season")
+        stats = Stats(harvests, lang=self.request.LANGUAGE_CODE, season=season)
+        serializer = StatsSerializer(stats)
+        data: dict[str, Any] = {
+            "season": season,
+            "seasons": [c[0] for c in Harvest.SEASON_CHOICES],
+            "tables": [],
+            "filename": stats.filename,
+            **serializer.data,
+        }
+        for name, title, row_serializer in self.stat_tables():
+            fields = row_serializer().fields
+            rows = data[name]
+            data["tables"].append(
+                {
+                    "title": str(title),
+                    "headers": [str(f.label) for f in fields.values()],
+                    "rows": [[row[key] for key in fields] for row in rows],
+                }
+            )
+        return data
+
+
+class StatsExportView(StatsView):
+    """Exports the stats page tables as one stacked CSV"""
+
+    def get(self, request, *args, **kwargs):
+        data = cache.get(self.stats_cache_key()) or self.get_stats()
+        if data is None:
+            messages.error(request, _("No harvests found for the selected season(s)"))
+            url = reverse("statistics")
+            if request.GET:
+                url += "?" + request.GET.urlencode()
+            return HttpResponseRedirect(url)
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = f'attachment; filename="{data["filename"]}.csv"'
+        response.write("\ufeff")
+
+        writer = csv.writer(response)
+        for table in data["tables"]:
+            writer.writerow([table["title"]])
+            writer.writerow(table["headers"])
+            writer.writerows(table["rows"])
+            writer.writerow([])
+
+        return response
