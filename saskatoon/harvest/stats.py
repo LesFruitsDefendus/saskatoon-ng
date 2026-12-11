@@ -22,7 +22,10 @@ class Stats:
         return {
             "total_harvests": self.harvests.count(),
             "total_weight": self.yields.aggregate(w=WEIGHT)["w"] or 0,
-            "total_pickers": self.yields.values("recipient").distinct().count(),
+            "total_pickers": self.yields.filter(recipient__person__isnull=False)
+            .values("recipient")
+            .distinct()
+            .count(),
             "total_beneficiaries": Organization.objects.filter(
                 pk__in=self.yields.values("recipient")
             ).count(),
@@ -67,8 +70,7 @@ class Stats:
             r["recipient"]: r
             for r in self.yields.filter(recipient__organization__is_beneficiary=True)
             .values("recipient")
-            # BUG: counts yield rows, not harvests
-            .annotate(weight=WEIGHT, harvests=Count("id"))
+            .annotate(weight=WEIGHT, harvests=Count("harvest", distinct=True))
             .order_by()
         }
         return [
@@ -86,7 +88,7 @@ class Stats:
             r["recipient"]: r
             for r in self.yields.filter(recipient__person__isnull=False)
             .values("recipient")
-            .annotate(weight=WEIGHT, as_recipient=Count("id"))
+            .annotate(weight=WEIGHT, as_recipient=Count("harvest", distinct=True))
             .order_by()
         }
         ids = list(received)
@@ -98,7 +100,7 @@ class Stats:
         )
         rfps = {
             r["person"]: r
-            for r in RFP.objects.filter(person__in=ids)
+            for r in RFP.objects.filter(person__in=ids, harvest__in=self.harvests)
             .values("person")
             .annotate(
                 requests=Count("id"),

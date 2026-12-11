@@ -16,6 +16,7 @@ from django.urls import reverse
 
 from harvest.api import StatsExportView, StatsView
 from harvest.models import Harvest, HarvestYield, RequestForParticipation as RFP
+from harvest.stats import Stats
 from member.models import Organization, Person
 
 pytestmark = pytest.mark.django_db
@@ -62,11 +63,8 @@ def test_stats_all_seasons(core_client):
     data = get_stats(core_client)
 
     assert data["season"] is None
-    # BUG: counts every distinct yield recipient, organizations included
-    assert (
-        data["highlights"]["total_pickers"]
-        == len(data["pickers"]) + data["highlights"]["total_beneficiaries"]
-    )
+    assert data["highlights"]["total_pickers"] == len(data["pickers"])
+    assert data["highlights"]["total_beneficiaries"] == len(data["beneficiaries"])
 
 
 def test_stats_tables_match_highlights(core_client):
@@ -142,8 +140,8 @@ def test_stats_beneficiary_rows(core_client):
     add_yields(org, count=2, lbs=3)
     after = find_row(core_client, "beneficiaries", "beneficiary", org)
 
-    # BUG: harvests counts yield rows, so 2 yields from 1 harvest adds 2
-    assert after["harvests"] - before["harvests"] == 2
+    # 2 yields on a harvest the org already received from: same harvest, no new count
+    assert after["harvests"] == before["harvests"]
     assert after["weight"] - before["weight"] == pytest.approx(6)
 
 
@@ -156,8 +154,8 @@ def test_stats_picker_rows(core_client):
     RFP.objects.create(harvest_id=1, person=person, status=RFP.Status.DECLINED)
     after = find_row(core_client, "pickers", "picker", person)
 
-    # BUG: as_recipient counts yield rows, so 2 yields from 1 harvest adds 2
-    assert after["as_recipient"] - before["as_recipient"] == 2
+    # 2 yields from one new harvest: counted as 1 harvest, not 2
+    assert after["as_recipient"] - before["as_recipient"] == 1
     assert after["weight"] - before["weight"] == pytest.approx(6)
     assert after["requests"] - before["requests"] == 1
     assert after["accepted"] == before["accepted"]
@@ -223,3 +221,28 @@ def test_stats_export_computes_without_page_load(core_client):
         get_export(core_client)
 
     compute.assert_called_once()
+
+
+def test_picker_requests_only_count_selected_harvests(db_with_fixtures):
+    # a picker who received fruit on some harvest
+    picker_yield = (
+        HarvestYield.objects.filter(recipient__person__isnull=False)
+        .select_related("harvest", "recipient__person")
+        .first()
+    )
+    assert picker_yield is not None
+    person = picker_yield.recipient.person
+    selected = picker_yield.harvest
+    other = Harvest.objects.exclude(pk=selected.pk).first()
+    assert other is not None
+
+    # control exactly which requests this picker has
+    RFP.objects.filter(person=person).delete()
+    RFP.objects.create(person=person, harvest=selected, status=RFP.Status.ACCEPTED)
+    RFP.objects.create(person=person, harvest=other, status=RFP.Status.ACCEPTED)
+
+    stats = Stats(Harvest.objects.filter(pk=selected.pk))
+    row = next(r for r in stats.pickers if r["picker"] == person)
+
+    assert row["requests"] == 1
+    assert row["accepted"] == 1
