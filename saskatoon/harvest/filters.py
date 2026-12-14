@@ -212,3 +212,16 @@ class EquipmentFilter(filters.FilterSet):
 
     def equipment_point_filter(self, queryset, name, value) -> QuerySet[Equipment]:
         return queryset.filter(owner__organization=value)
+
+
+@typechecked
+class StatsFilter(HarvestFilter):
+    "Stats filter"
+
+    class Meta(HarvestFilter.Meta):
+        fields = ['season']
+
+    @classmethod
+    def get_filters(cls):
+        filters = super().get_filters()
+        return {name: f for name, f in filters.items() if name in cls._meta.fields}  # type: ignore[attr-defined]
