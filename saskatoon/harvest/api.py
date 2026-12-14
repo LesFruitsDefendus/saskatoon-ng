@@ -13,6 +13,7 @@ from harvest.filters import (
     EquipmentFilter,
     HarvestFilter,
     PropertyFilter,
+    StatsFilter,
 )
 from harvest.models import (
     Equipment,
@@ -353,7 +354,7 @@ class StatsView(LoginRequiredMixin, generics.ListAPIView[Harvest]):
     permission_classes = [IsCoreOrAdmin]
     template_name = "app/stats.html"
     queryset = Harvest.objects.filter(status=Harvest.Status.SUCCEEDED)
-    filterset_class = HarvestFilter
+    filterset_class = StatsFilter
 
     def list(self, request, *args, **kwargs):
         harvests = self.filter_queryset(self.get_queryset())
