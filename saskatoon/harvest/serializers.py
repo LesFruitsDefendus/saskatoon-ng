@@ -4,6 +4,7 @@ from typing import Any, Dict, Mapping, Optional
 
 from django.db.models import Value
 from django.utils import timezone as tz
+from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 from rest_framework.utils.serializer_helpers import ReturnDict
 from typeguard import typechecked
@@ -666,8 +667,10 @@ class HarvestDetailSerializer(HarvestSerializer):
         ).data
 
 
-def weight_field() -> serializers.DecimalField:
-    return serializers.DecimalField(coerce_to_string=False, max_digits=10, decimal_places=2)
+def weight_field(**kwargs: Any) -> serializers.DecimalField:
+    return serializers.DecimalField(
+        coerce_to_string=False, max_digits=10, decimal_places=2, **kwargs
+    )
 
 
 class StatsHighlightsSerializer(serializers.Serializer[Dict[str, Any]]):
@@ -677,30 +680,31 @@ class StatsHighlightsSerializer(serializers.Serializer[Dict[str, Any]]):
     total_weight = weight_field()
 
 
-class WeightStatsRowSerializer(serializers.Serializer[Dict[str, Any]]):
-    harvests = serializers.IntegerField()
-    weight = weight_field()
+class FruitStatsRowSerializer(serializers.Serializer[Dict[str, Any]]):
+    fruit_name = serializers.CharField(label=_("Fruit"))
+    harvests = serializers.IntegerField(label=_("Harvests"))
+    weight = weight_field(label=_("Weight (lbs)"))
 
 
-class FruitStatsRowSerializer(WeightStatsRowSerializer):
-    fruit_name = serializers.CharField()
+class NeighborhoodStatsRowSerializer(serializers.Serializer[Dict[str, Any]]):
+    borough = serializers.CharField(label=_("Borough"))
+    harvests = serializers.IntegerField(label=_("Harvests"))
+    weight = weight_field(label=_("Weight (lbs)"))
 
 
-class NeighborhoodStatsRowSerializer(WeightStatsRowSerializer):
-    borough = serializers.CharField()
-
-
-class BeneficiaryStatsRowSerializer(WeightStatsRowSerializer):
-    beneficiary = serializers.CharField()
+class BeneficiaryStatsRowSerializer(serializers.Serializer[Dict[str, Any]]):
+    beneficiary = serializers.CharField(label=_("Beneficiary"))
+    harvests = serializers.IntegerField(label=_("Harvests"))
+    weight = weight_field(label=_("Weight (lbs)"))
 
 
 class PickerStatsRowSerializer(serializers.Serializer[Dict[str, Any]]):
-    picker = serializers.CharField()
-    as_leader = serializers.IntegerField()
-    requests = serializers.IntegerField()
-    accepted = serializers.IntegerField()
-    as_recipient = serializers.IntegerField()
-    weight = weight_field()
+    picker = serializers.CharField(label=_("Picker"))
+    as_leader = serializers.IntegerField(label=_("Leader"))
+    requests = serializers.IntegerField(label=_("Request"))
+    accepted = serializers.IntegerField(label=_("Accepted"))
+    as_recipient = serializers.IntegerField(label=_("Recipient"))
+    weight = weight_field(label=_("Weight (lbs)"))
 
 
 class StatsSerializer(serializers.Serializer[Stats]):
