@@ -700,11 +700,21 @@ class BeneficiaryStatsRowSerializer(serializers.Serializer[Dict[str, Any]]):
 
 class PickerStatsRowSerializer(serializers.Serializer[Dict[str, Any]]):
     picker = serializers.CharField(label=_("Picker"))
-    as_leader = serializers.IntegerField(label=_("Leader"))
     requests = serializers.IntegerField(label=_("Request"))
     accepted = serializers.IntegerField(label=_("Accepted"))
     as_recipient = serializers.IntegerField(label=_("Recipient"))
     weight = weight_field(label=_("Weight (lbs)"))
+
+
+class PickLeaderStatsRowSerializer(serializers.Serializer[Dict[str, Any]]):
+    pickleader = serializers.CharField(label=_("Pick leader"))
+    as_leader = serializers.IntegerField(label=_("Leader"))
+    as_picker = serializers.IntegerField(label=_("Picker"))
+    total_harvests = serializers.IntegerField(label=_("Total"))
+    fruits_picked = serializers.IntegerField(label=_("Fruit kinds harvested"))
+    num_boroughs = serializers.IntegerField(label=_("Boroughs led in"))
+    num_pickers = serializers.IntegerField(label=_("Pickers worked with"))
+    weight_total = weight_field(label=_("Weight from harvests led (lbs)"))
 
 
 class StatsSerializer(serializers.Serializer[Stats]):
@@ -713,3 +723,4 @@ class StatsSerializer(serializers.Serializer[Stats]):
     neighborhoods = NeighborhoodStatsRowSerializer(many=True)
     beneficiaries = BeneficiaryStatsRowSerializer(many=True)
     pickers = PickerStatsRowSerializer(many=True)
+    pickleaders = PickLeaderStatsRowSerializer(many=True)

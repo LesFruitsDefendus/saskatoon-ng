@@ -119,14 +119,58 @@ class Stats:
         ]
 
     @property
-    def pick_leaders(self):
-        led = dict(
-            self.harvests.filter(pick_leader__person__isnull=False)
-            .values_list("pick_leader__person")
-            .annotate(n=Count("id"))
+    def pickleaders(self):
+        led = {
+            r["pick_leader__person"]: r
+            for r in self.harvests.filter(pick_leader__person__isnull=False)
+            .values("pick_leader__person")
+            .annotate(
+                as_leader=Count("id"),
+                num_boroughs=Count("property__neighborhood", distinct=True),
+            )
             .order_by()
-        )
+        }
+        yields = {
+            r["harvest__pick_leader__person"]: r
+            for r in self.yields.filter(harvest__pick_leader__person__isnull=False)
+            .values("harvest__pick_leader__person")
+            .annotate(
+                weight_total=WEIGHT,
+                fruits_picked=Count("tree", distinct=True),
+                num_pickers=Count(
+                    "recipient",
+                    distinct=True,
+                    filter=Q(recipient__person__isnull=False)
+                    & ~Q(recipient__person=F("harvest__pick_leader__person")),
+                ),
+            )
+            .order_by()
+        }
+        received = {
+            r["recipient"]: r
+            for r in self.yields.filter(recipient__person__isnull=False)
+            .values("recipient")
+            .annotate(
+                weight=WEIGHT,
+                as_picker=Count(
+                    "harvest",
+                    distinct=True,
+                    filter=~Q(harvest__pick_leader__person=F("recipient__person")),
+                ),
+            )
+            .order_by()
+        }
         return [
-            {"pick_leader": p, "harvests": led[p.pk]}
+            {
+                "pickleader": p,
+                "as_leader": led[p.pk]["as_leader"],
+                "as_picker": received.get(p.pk, {}).get("as_picker", 0),
+                "total_harvests": led[p.pk]["as_leader"]
+                + received.get(p.pk, {}).get("as_picker", 0),
+                "num_boroughs": led[p.pk]["num_boroughs"],
+                "num_pickers": yields.get(p.pk, {}).get("num_pickers", 0),
+                "fruits_picked": yields.get(p.pk, {}).get("fruits_picked", 0),
+                "weight_total": yields.get(p.pk, {}).get("weight_total", 0),
+            }
             for p in Person.objects.filter(pk__in=list(led)).order_by("first_name")
         ]

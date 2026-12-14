@@ -2,8 +2,6 @@
 
 Where possible, tests check the stats against each other or against a change
 made in the test, rather than against numbers worked out from the fixtures.
-Known quirks are marked BUG so that later fix PRs have to update these tests
-deliberately.
 """
 
 import csv
@@ -21,7 +19,7 @@ from member.models import Organization, Person
 
 pytestmark = pytest.mark.django_db
 
-TABLES = ["fruits", "neighborhoods", "beneficiaries", "pickers"]
+TABLES = ["fruits", "neighborhoods", "beneficiaries", "pickers", "pickleaders"]
 
 
 @pytest.fixture(autouse=True)
@@ -250,3 +248,40 @@ def test_picker_requests_only_count_selected_harvests(db_with_fixtures):
 
     assert row["requests"] == 1
     assert row["accepted"] == 1
+
+
+def test_stats_pickleader_totals(core_client):
+    data = get_stats(core_client)
+    rows = data["pickleaders"]
+    assert rows
+
+    for row in rows:
+        assert row["total_harvests"] == row["as_leader"] + row["as_picker"]
+    # every succeeded harvest in the fixtures has a leader
+    assert sum(r["as_leader"] for r in rows) == data["highlights"]["total_harvests"]
+    assert sum(r["weight_total"] for r in rows) == pytest.approx(
+        data["highlights"]["total_weight"]
+    )
+
+
+def test_stats_pickleader_own_harvest(core_client):
+    harvest = (
+        Harvest.objects.filter(status=Harvest.Status.SUCCEEDED, pick_leader__person__isnull=False)
+        .select_related("pick_leader__person")
+        .first()
+    )
+    assert harvest is not None, "fixtures need a succeeded harvest with a leader"
+    assert harvest.pick_leader is not None
+    leader = harvest.pick_leader.person
+    before = find_row(core_client, "pickleaders", "pickleader", leader)
+    assert leader is not None
+
+    HarvestYield.objects.create(harvest=harvest, tree_id=9, total_in_lb=4, recipient=leader)
+    after = find_row(core_client, "pickleaders", "pickleader", leader)
+
+    # A leader receiving fruit from a harvest they led doesn't count as picking
+    # on it, and doesn't add them to their own pickers. Both weights still go up.
+    assert after["as_picker"] == before["as_picker"]
+    assert after["num_pickers"] == before["num_pickers"]
+
+    assert after["weight_total"] - before["weight_total"] == pytest.approx(4)
