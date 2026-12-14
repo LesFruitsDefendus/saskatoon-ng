@@ -367,8 +367,10 @@ class StatsView(LoginRequiredMixin, generics.ListAPIView[Harvest]):
     StatTables = list[tuple[str, StrOrPromise, Any]]
 
     def stats_cache_key(self) -> str:
-        season = self.request.query_params.get("season") or "all"
-        return f"stats:{self.request.user.pk}:{self.request.LANGUAGE_CODE}:{season}"
+        params = ":".join(
+            self.request.query_params.get(name) or "all" for name in StatsFilter.Meta.fields
+        )
+        return f"stats:{self.request.user.pk}:{self.request.LANGUAGE_CODE}:{params}"
 
     def list(self, request, *args, **kwargs):
         data = self.get_stats()
