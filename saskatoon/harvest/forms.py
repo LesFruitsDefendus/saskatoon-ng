@@ -575,6 +575,10 @@ class HarvestForm(forms.ModelForm[Harvest]):
             self.yields = kwargs.pop('yields')
         super().__init__(*args, **kwargs)
 
+        # equipment can't be booked during creation, only when editing
+        if not self.instance.pk:
+            del self.fields['equipment_point']
+
         instance = kwargs.get('instance', SimpleNamespace())
 
         # we need the id for autocompletion
@@ -707,7 +711,7 @@ class HarvestForm(forms.ModelForm[Harvest]):
         # Instance must have an id before we can assign ManyToMany relationships
         instance = super().save(commit=True)
 
-        equipment_point = self.cleaned_data['equipment_point']
+        equipment_point = self.cleaned_data.get('equipment_point')
         if equipment_point is not None:
             # To keep things simple, pick leaders must reserve entire equipment points.
             # But in the interest of allowing a more granular system in the future,
