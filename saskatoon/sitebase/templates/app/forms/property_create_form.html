@@ -42,11 +42,21 @@
             {{ form.owner_last_name|as_crispy_field }}
             {{ form.owner_email|as_crispy_field }}
             {{ form.owner_phone|as_crispy_field }}
+            {{ form.owner_same_address|as_crispy_field }}
+
+            <div class="collapse" id="owner-address">
+                <h5>{% trans "Owner address" %}</h5>
+                {{ form.owner_street_number|as_crispy_field }}
+                {{ form.owner_street|as_crispy_field }}
+                {{ form.owner_complement|as_crispy_field }}
+                {{ form.owner_postal_code|as_crispy_field }}
+                {{ form.owner_neighborhood|as_crispy_field }}
+            </div>
         </div>
 
         <br>
         <hr>
-        <h5>{% trans "Address" %}</h5>
+        <h5>{% trans "Property Address" %}</h5>
         {{ form.street_number|as_crispy_field }}
         {{ form.street|as_crispy_field }}
         {{ form.complement|as_crispy_field }}
@@ -73,6 +83,7 @@
     function collapseOwner(){
         if ($('#id_create_new_owner').is(":checked")) {
             $('#existing-owner').hide();
+            $('#id_owner').val(null).trigger('change');
             $('#new-owner').collapse('show');
         } else {
             $('#existing-owner').show();
@@ -80,12 +91,24 @@
         }
     }
 
+    function collapseOwnerAddress(){
+        if ($('#id_owner_same_address').is(":checked")) {
+            $('#owner-address').collapse('hide');
+        } else {
+            $('#owner-address').collapse('show');
+        }
+    }
+
     $(function() {
         collapseOwner();
+        collapseOwnerAddress();
 
         $('#id_create_new_owner').change(function() {
             collapseOwner();
         });
+        $('#id_owner_same_address').change(function() {
+            collapseOwnerAddress();
+        });        
     });
 
     </script>

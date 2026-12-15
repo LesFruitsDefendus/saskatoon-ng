@@ -5,13 +5,14 @@ from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.models import Group
 from django.core.mail import EmailMessage
-from django.db.models import Value
+from django.db.models import Q, Value
 from django.db.models.functions import Replace
 from django.urls import reverse
 from django.utils import timezone as tz
 from django.utils.safestring import mark_safe
 from leaflet.admin import LeafletGeoAdminMixin
 
+from harvest.models import Property
 from member.admin_filters import (
     ActorTypeAdminFilter,
     OrganizationHasLocationAdminFilter,
@@ -304,6 +305,8 @@ class PersonAdmin(admin.ModelAdmin[Person]):
         'auth_user__email',
     )
 
+    actions = ['fill_address_from_property']
+
     @admin.display(description="AuthUser")
     def authuser(self, person):
         try:
@@ -319,6 +322,39 @@ class PersonAdmin(admin.ModelAdmin[Person]):
             postal_code_cleaned=Replace('postal_code', Value(" "), Value(""))
         )
         return queryset
+
+    @admin.action(description="Fill blank address from owned property")
+    def fill_address_from_property(self, request, queryset):
+        filled = 0
+        skipped = []
+        blank = queryset.filter(Q(street__isnull=True) | Q(street=''))
+        for person in blank:
+            properties = Property.objects.filter(owner=person)
+            addresses = {
+                (p.street_number, p.street, p.complement, p.postal_code, p.neighborhood_id)
+                for p in properties
+            }
+            if len(addresses) != 1:
+                if addresses:
+                    skipped.append(str(person))
+                continue
+            prop = properties[0]
+            person.street_number = prop.street_number
+            person.street = prop.street
+            person.complement = prop.complement
+            person.postal_code = prop.postal_code
+            if person.neighborhood is None:
+                person.neighborhood = prop.neighborhood
+            person.save()
+            filled += 1
+
+        self.message_user(request, "{} owner(s) filled.".format(filled))
+        if skipped:
+            self.message_user(
+                request,
+                "Skipped, properties have different addresses: {}".format(", ".join(skipped)),
+                messages.WARNING,
+            )
 
 
 @admin.register(Actor)
