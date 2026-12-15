@@ -83,6 +83,7 @@
     function collapseOwner(){
         if ($('#id_create_new_owner').is(":checked")) {
             $('#existing-owner').hide();
+            $('#id_owner').val(null).trigger('change');
             $('#new-owner').collapse('show');
         } else {
             $('#existing-owner').show();
