@@ -25,7 +25,7 @@ from harvest.models import (
 )
 from harvest.utils import resize_and_save_image
 from member.forms import validate_email
-from member.models import AuthUser, Organization, Person
+from member.models import AuthUser, Neighborhood, Organization, Person
 from member.utils import is_equipment_point_available
 from sitebase.models import Email, EmailType
 from sitebase.serializers import EmailRFPSerializer
@@ -295,6 +295,22 @@ class PropertyCreateForm(PropertyForm):
         label=_("Email"), help_text=_("This field is required"), required=False
     )
 
+    owner_same_address = forms.BooleanField(
+        label=_("Same address as property"), initial=True, required=False
+    )
+
+    owner_street_number = forms.CharField(label=_("Number"), max_length=10, required=False)
+
+    owner_street = forms.CharField(label=_("Street"), max_length=50, required=False)
+
+    owner_complement = forms.CharField(label=_("Complement"), max_length=150, required=False)
+
+    owner_postal_code = forms.CharField(label=_("Postal code"), max_length=10, required=False)
+
+    owner_neighborhood = forms.ModelChoiceField(
+        queryset=Neighborhood.objects.all(), label=_("Borough"), required=False
+    )
+
     def clean(self):
         data = super().clean()
         if 'owner' not in data or 'owner_email' in self.errors:
@@ -309,15 +325,35 @@ class PropertyCreateForm(PropertyForm):
                         "a new one and provide their personal information"
                     )
                 )
+            if not data.get('owner_same_address') and not data.get('owner_neighborhood'):
+                self.add_error('owner_neighborhood', _("This field is required"))
         return data
 
     def save(self, commit: bool = True) -> Property:
         instance = super().save(commit)
         if commit and not self.cleaned_data['owner']:
+            if self.cleaned_data['owner_same_address']:
+                address = {
+                    'street_number': instance.street_number,
+                    'street': instance.street,
+                    'complement': instance.complement,
+                    'postal_code': instance.postal_code,
+                    'neighborhood': instance.neighborhood,
+                }
+            else:
+                address = {
+                    'street_number': self.cleaned_data['owner_street_number'],
+                    'street': self.cleaned_data['owner_street'],
+                    'complement': self.cleaned_data['owner_complement'],
+                    'postal_code': self.cleaned_data['owner_postal_code'],
+                    'neighborhood': self.cleaned_data['owner_neighborhood'],
+                }
+
             person = Person.objects.create(
                 first_name=self.cleaned_data['owner_first_name'],
                 family_name=self.cleaned_data['owner_last_name'],
                 phone=self.cleaned_data['owner_phone'],
+                **address,
             )
             auth_user = AuthUser.objects.create(
                 email=self.cleaned_data['owner_email'], person=person

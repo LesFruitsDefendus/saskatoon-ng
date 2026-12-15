@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 23:06-0500\n"
+"POT-Creation-Date: 2026-12-15 11:49-0500\n"
 "PO-Revision-Date: 2025-06-12 13:46-0518\n"
 "Last-Translator: Anonymous User\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -562,7 +562,7 @@ msgstr "Effacer le Commentaire"
 #: sitebase/templates/app/detail_views/harvest/distribution/create_yield.html:9
 #: sitebase/templates/app/forms/model_form.html:15
 #: sitebase/templates/app/forms/organization_create_form.html:44
-#: sitebase/templates/app/forms/property_create_form.html:62
+#: sitebase/templates/app/forms/property_create_form.html:72
 msgid "Save"
 msgstr "Sauvegarder"
 
@@ -570,7 +570,7 @@ msgstr "Sauvegarder"
 #: sitebase/templates/app/detail_views/property/image/image_description.html:38
 #: sitebase/templates/app/forms/model_form.html:20
 #: sitebase/templates/app/forms/organization_create_form.html:49
-#: sitebase/templates/app/forms/property_create_form.html:67
+#: sitebase/templates/app/forms/property_create_form.html:77
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -609,7 +609,6 @@ msgstr "Informations de la propriété"
 #: sitebase/templates/app/detail_views/harvest/about.html:41
 #: sitebase/templates/app/detail_views/organization/address.html:5
 #: sitebase/templates/app/detail_views/property/about.html:10
-#: sitebase/templates/app/forms/property_create_form.html:49
 msgid "Address"
 msgstr "Adresse"
 
@@ -1263,6 +1262,14 @@ msgstr "Nombre de cueilleur.euses"
 #: sitebase/templates/app/forms/property_create_form.html:17
 msgid "Trees"
 msgstr "Arbres"
+
+#: sitebase/templates/app/forms/property_create_form.html:48
+msgid "Owner address"
+msgstr "Adresse du propriétaire"
+
+#: sitebase/templates/app/forms/property_create_form.html:59
+msgid "Property Address"
+msgstr "Adresse de la propriété"
 
 #: sitebase/templates/app/forms/property_create_public.html:25
 msgid "Add a new property"
