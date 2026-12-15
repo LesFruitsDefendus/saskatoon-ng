@@ -159,6 +159,8 @@ class OrganizationOwnerSerializer(serializers.ModelSerializer[Organization]):
         fields = [
             'pk',
             'name',
+            'contact',
+            'contact_pk',
             'email',
             'phone',
             'neighborhood',
@@ -168,10 +170,13 @@ class OrganizationOwnerSerializer(serializers.ModelSerializer[Organization]):
             'comments',
         ]
 
+    contact_pk: serializers.PrimaryKeyRelatedField[Person] = serializers.PrimaryKeyRelatedField(
+        source='contact_person', read_only=True
+    )
     comments = serializers.SerializerMethodField()
 
     def get_comments(self, org):
-        return org.contact_person.comments
+        return org.contact_person.comments if org.contact_person else None
 
 
 class PickerSerializer(serializers.ModelSerializer[Person]):
