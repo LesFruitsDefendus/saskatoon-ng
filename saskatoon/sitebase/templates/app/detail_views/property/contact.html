@@ -13,6 +13,12 @@
                 {% trans "Owner" %}
                 {% if owner_type.is_organization %}
                     <small>{% trans "(Organization)" %}</small>
+                    {% if owner.contact_pk and perms.member.change_person %}
+                        &nbsp;
+                        <small><a href="{% url 'person-update' owner.contact_pk %}?pid={{ id }}">
+                            <i class="fa fa-pencil"></i> {% trans "edit contact" %}
+                        </a></small>
+                    {% endif %}
                 {% elif owner_type.is_person and perms.member.change_person %}
                     &nbsp;
                     <small><a href="{% url 'person-update' owner.pk %}?pid={{ id }}">
