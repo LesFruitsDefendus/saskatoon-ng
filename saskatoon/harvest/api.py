@@ -36,6 +36,7 @@ from harvest.serializers import (
     HarvestSerializer,
     NeighborhoodStatsRowSerializer,
     PickerStatsRowSerializer,
+    PickLeaderStatsRowSerializer,
     PropertyListSerializer,
     PropertyMapSerializer,
     PropertySerializer,
@@ -365,6 +366,7 @@ class StatsView(LoginRequiredMixin, generics.ListAPIView[Harvest]):
     queryset = Harvest.objects.filter(status=Harvest.Status.SUCCEEDED)
     filterset_class = StatsFilter
     StatTables = list[tuple[str, StrOrPromise, Any]]
+    WIDE_TABLES = {"pickleaders"}
 
     def stats_cache_key(self) -> str:
         params = ":".join(
@@ -391,6 +393,7 @@ class StatsView(LoginRequiredMixin, generics.ListAPIView[Harvest]):
             ("neighborhoods", _("Total per Borough"), NeighborhoodStatsRowSerializer),
             ("beneficiaries", _("Total per Beneficiary"), BeneficiaryStatsRowSerializer),
             ("pickers", _("Total per Picker"), PickerStatsRowSerializer),
+            ("pickleaders", _("Total per Leader"), PickLeaderStatsRowSerializer),
         ]
 
     def get_stats(self) -> dict[str, Any] | None:
@@ -412,7 +415,9 @@ class StatsView(LoginRequiredMixin, generics.ListAPIView[Harvest]):
             rows = data[name]
             data["tables"].append(
                 {
+                    "key": name,
                     "title": str(title),
+                    "wide": name in self.WIDE_TABLES,
                     "headers": [str(f.label) for f in fields.values()],
                     "rows": [[row[key] for key in fields] for row in rows],
                 }

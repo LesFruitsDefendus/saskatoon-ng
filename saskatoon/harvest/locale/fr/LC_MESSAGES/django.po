@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 17:23-0500\n"
+"POT-Creation-Date: 2026-12-15 08:22-0500\n"
 "PO-Revision-Date: 2025-06-13 11:05-0518\n"
 "Last-Translator: Anonymous User\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -31,84 +31,89 @@ msgstr "Personne"
 msgid "Organization"
 msgstr "Organisme"
 
-#: harvest/api.py:101 harvest/api.py:131
+#: harvest/api.py:103 harvest/api.py:133
 msgid "New Harvest"
 msgstr "Nouvelle Cueillette"
 
-#: harvest/api.py:148
+#: harvest/api.py:150
 msgid "Missing Organization id"
 msgstr "ID d'organisation manquant"
 
-#: harvest/api.py:151
+#: harvest/api.py:153
 msgid "Organization does not exist"
 msgstr "L'organisation n'existe pas"
 
-#: harvest/api.py:157
+#: harvest/api.py:159
 msgid "Harvest does not exist"
 msgstr "Cette récolte n'existe pas"
 
-#: harvest/api.py:165
+#: harvest/api.py:167
 msgid "Harvest dates must be set before reserving equipment"
 msgstr ""
 "Les dates de la récolte doivent être fixées avant de pouvoir réserver un "
 "point d'équipement"
 
-#: harvest/api.py:175
+#: harvest/api.py:177
 msgid "Your reservation was successful!"
 msgstr "Réservation réussie"
 
-#: harvest/api.py:177
+#: harvest/api.py:179
 msgid "Sorry, this equipment point is no longer available"
 msgstr "Désolé, ce point d'équipement n'est plus disponible"
 
-#: harvest/api.py:226 harvest/api.py:293
+#: harvest/api.py:228 harvest/api.py:295
 msgid "New Property"
 msgstr "Nouvelle Propriété"
 
-#: harvest/api.py:245
+#: harvest/api.py:247
 msgid "Property successfully authorized!"
 msgstr "Création de propriété réussie!"
 
-#: harvest/api.py:247 harvest/views.py:302
+#: harvest/api.py:249 harvest/views.py:302
 msgid "Something went wrong"
 msgstr "Une erreur est survenue"
 
-#: harvest/api.py:256
+#: harvest/api.py:258
 msgid "No email address associated with property!"
 msgstr "Aucun courriel n'est associé à la propriété!"
 
-#: harvest/api.py:265
-#, python-brace-format
+#: harvest/api.py:267
 msgid "Authorization email successfully sent to {email}!"
 msgstr "Courriel d'autorisation envoyé avec succès à {email}!"
 
-#: harvest/api.py:272
+#: harvest/api.py:274
 #, python-brace-format
 msgid "Could not send authorization email to {email}."
 msgstr "L'envoi du courriel d'autorisation à {email} a échoué."
 
-#: harvest/api.py:329
+#: harvest/api.py:331
 msgid "New Equipment"
 msgstr "Nouvel Équipement"
 
-#: harvest/api.py:376
+#: harvest/api.py:380 harvest/api.py:434
 msgid "No harvests found for the selected season(s)"
 msgstr "Aucune récolte trouvée pour la saison sélectionnée"
 
-#: harvest/api.py:381
+#: harvest/api.py:392
 msgid "Total per Fruit"
 msgstr "Total par Fruit"
 
-#: harvest/api.py:382
+#: harvest/api.py:393
 msgid "Total per Borough"
 msgstr "Total par Arrondissement"
 
-#: harvest/api.py:383
+#: harvest/api.py:394
 msgid "Total per Beneficiary"
 msgstr "Total par Bénéficiaire"
 
-#: harvest/api.py:384
+#: harvest/api.py:395
 msgid "Total per Picker"
+msgstr "Total par Cueilleur.euse"
+
+#: harvest/api.py:396
+#, fuzzy
+#| msgid "Total per Picker"
+msgid "Total per Leader"
 msgstr "Total par Cueilleur.euse"
 
 #: harvest/filters.py:33
@@ -139,7 +144,7 @@ msgstr "Plus ancienne à la plus récente"
 msgid "Status"
 msgstr "Statut"
 
-#: harvest/filters.py:54
+#: harvest/filters.py:54 harvest/serializers.py:710
 msgid "Pick leader"
 msgstr "Chef.fe de cueillette"
 
@@ -467,6 +472,7 @@ msgid "End time must be after start time"
 msgstr "La date de fin doit être après la date de début"
 
 #: harvest/forms.py:619
+#, python-brace-format
 msgid "Selected tree(s) <{}> not registered on the selected property."
 msgstr ""
 "L'arbre sélectionné <{}> n'est pas enregistré sur la propriété sélectionnée."
@@ -476,6 +482,7 @@ msgid "Please fill in the public announcement to be published on the calendar."
 msgstr "Remplissez l'annonce qui sera visible publiquement sur le calendrier."
 
 #: harvest/forms.py:666
+#, python-brace-format
 msgid "The {} equipment point is no longer available."
 msgstr "Le point d'équipement {} n'est plus disponible"
 
@@ -892,14 +899,17 @@ msgid "Creation date"
 msgstr "Date de création"
 
 #: harvest/models.py:658
+#, python-brace-format
 msgid "Harvest on {} for {}"
 msgstr "Récolte le {} pour {}"
 
 #: harvest/models.py:662
+#, python-brace-format
 msgid "Harvest for {}"
 msgstr "Récolte pour {}"
 
 #: harvest/models.py:788
+#, python-brace-format
 msgid ""
 "You’ve just led your {} fruit harvest this season! Thank you for supporting "
 "your community!"
@@ -915,7 +925,7 @@ msgstr "demande de participation"
 msgid "requests for participation"
 msgstr "demandes de participation"
 
-#: harvest/models.py:831 harvest/serializers.py:705
+#: harvest/models.py:831 harvest/serializers.py:704
 msgid "Accepted"
 msgstr "Accepté"
 
@@ -979,7 +989,7 @@ msgstr "rendements de cueillettes"
 msgid "Weight (lb)"
 msgstr "Poids (en livres)"
 
-#: harvest/models.py:927 harvest/serializers.py:706
+#: harvest/models.py:927 harvest/serializers.py:705
 msgid "Recipient"
 msgstr "Bénéficiaire"
 
@@ -1035,7 +1045,7 @@ msgid "Harvests"
 msgstr "Récoltes"
 
 #: harvest/serializers.py:686 harvest/serializers.py:692
-#: harvest/serializers.py:698 harvest/serializers.py:707
+#: harvest/serializers.py:698 harvest/serializers.py:706
 msgid "Weight (lbs)"
 msgstr "Poids (lbs)"
 
@@ -1043,17 +1053,37 @@ msgstr "Poids (lbs)"
 msgid "Beneficiary"
 msgstr "Bénéficiaire"
 
-#: harvest/serializers.py:702
+#: harvest/serializers.py:702 harvest/serializers.py:712
 msgid "Picker"
 msgstr "Cueilleur.euse"
 
 #: harvest/serializers.py:703
+msgid "Request"
+msgstr "Demande"
+
+#: harvest/serializers.py:711
 msgid "Leader"
 msgstr "Chef.fe de cueillette"
 
-#: harvest/serializers.py:704
-msgid "Request"
-msgstr "Demandes"
+#: harvest/serializers.py:713
+msgid "Total"
+msgstr "Total"
+
+#: harvest/serializers.py:714
+msgid "Fruit kinds harvested"
+msgstr "Types de fruits cueillis"
+
+#: harvest/serializers.py:715
+msgid "Boroughs led in"
+msgstr "Arrondissements des cueillettes dirigées"
+
+#: harvest/serializers.py:716
+msgid "Pickers worked with"
+msgstr "Cueilleurs (Cueilleuses) encadré(e)s"
+
+#: harvest/serializers.py:717
+msgid "Weight from harvests led (lbs)"
+msgstr "Poids des cueillettes dirigées (lb)"
 
 #: harvest/views.py:63
 msgid "Equipment created successfully!"
@@ -1212,6 +1242,7 @@ msgid "This harvest already has a pickleader!"
 msgstr "Cette cueillette a déjà un.e chef.fe de cueillette!"
 
 #: harvest/views.py:602
+#, python-brace-format
 msgid "Harvest status already set to: {}"
 msgstr "Le statut de la cueillette a été changé pour: {}"
 
@@ -1258,6 +1289,7 @@ msgstr ""
 "comme réussie."
 
 #: harvest/views.py:652
+#, python-brace-format
 msgid "Harvest status successfully set to: {}"
 msgstr "Statut de la cueillette changé avec succès pour: {}"
 
@@ -1275,6 +1307,7 @@ msgid "Property is not authorized for this season!"
 msgstr "La propriété n'est pas autorisée pour cette saison!"
 
 #: harvest/views.py:693
+#, python-brace-format
 msgid "Successfully created {} orphan harvests"
 msgstr "{} cueillettes orphelines créées avec succès"
 
