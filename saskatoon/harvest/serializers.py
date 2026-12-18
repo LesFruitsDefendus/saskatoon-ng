@@ -1,11 +1,12 @@
 from datetime import timedelta
 from itertools import chain
-from typing import Any, Mapping, Optional
+from typing import Any, Mapping, Optional, TypeVar
 
 from django.db.models import Value
 from django.utils import timezone as tz
 from rest_framework import serializers
 from rest_framework.utils.serializer_helpers import ReturnDict
+from rest_framework_dataclasses.serializers import DataclassSerializer
 from typeguard import typechecked
 
 from harvest.models import (
@@ -18,6 +19,15 @@ from harvest.models import (
     PropertyImage,
     RequestForParticipation as RFP,
     TreeType,
+)
+from harvest.stats import (
+    BeneficiaryStatsRow,
+    FruitStatsRow,
+    NeighborhoodStatsRow,
+    PickerStatsRow,
+    Stats,
+    StatsHighlights,
+    WeightStatsRow,
 )
 from harvest.utils import buffer_reservation_time, similar_properties
 from member.models import Actor, Organization
@@ -663,3 +673,51 @@ class HarvestDetailSerializer(HarvestSerializer):
         return HarvestDetailOrganizationSerializer(
             list(chain(available, not_available, reserved)), many=True, read_only=True
         ).data
+
+
+W = TypeVar("W", bound=WeightStatsRow)
+
+
+def weight_field() -> serializers.DecimalField:
+    return serializers.DecimalField(coerce_to_string=False, max_digits=10, decimal_places=2)
+
+
+class StatsHighlightsSerializer(DataclassSerializer[StatsHighlights]):
+    total_weight = weight_field()
+
+    class Meta:
+        dataclass = StatsHighlights
+
+
+class WeightStatsRowSerializer(DataclassSerializer[W]):
+    weight = weight_field()
+
+
+class FruitStatsRowSerializer(WeightStatsRowSerializer[FruitStatsRow]):
+    class Meta:
+        dataclass = FruitStatsRow
+
+
+class NeighborhoodStatsRowSerializer(WeightStatsRowSerializer[NeighborhoodStatsRow]):
+    class Meta:
+        dataclass = NeighborhoodStatsRow
+
+
+class BeneficiaryStatsRowSerializer(WeightStatsRowSerializer[BeneficiaryStatsRow]):
+    class Meta:
+        dataclass = BeneficiaryStatsRow
+
+
+class PickerStatsRowSerializer(DataclassSerializer[PickerStatsRow]):
+    weight = weight_field()
+
+    class Meta:
+        dataclass = PickerStatsRow
+
+
+class StatsSerializer(serializers.Serializer[Stats]):
+    highlights = StatsHighlightsSerializer()
+    fruits = FruitStatsRowSerializer(many=True)
+    neighborhoods = NeighborhoodStatsRowSerializer(many=True)
+    beneficiaries = BeneficiaryStatsRowSerializer(many=True)
+    pickers = PickerStatsRowSerializer(many=True)

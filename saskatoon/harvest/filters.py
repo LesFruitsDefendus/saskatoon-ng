@@ -212,3 +212,19 @@ class EquipmentFilter(filters.FilterSet):
 
     def equipment_point_filter(self, queryset, name, value) -> QuerySet[Equipment]:
         return queryset.filter(owner__organization=value)
+
+
+@typechecked
+class StatsFilter(filters.FilterSet):
+    "Stats filter"
+
+    class Meta:
+        model = Harvest
+        fields = ['season']
+
+    season = filters.ChoiceFilter(
+        label=_("Season"),
+        field_name='start_date',
+        choices=Harvest.SEASON_CHOICES,
+        lookup_expr='year',
+    )
