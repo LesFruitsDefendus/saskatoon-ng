@@ -1,6 +1,7 @@
 from typing import Optional
 
 from django import template
+from django.apps import apps
 
 import member.permissions as perms
 from harvest.models import Harvest
@@ -43,4 +44,4 @@ def is_pickleader(user: AuthUser, hid: Optional[int] = None) -> bool:
 def is_translator(user: AuthUser) -> bool:
     """checks if the user making the request can access Rosetta"""
 
-    return perms.is_translator(user)
+    return apps.is_installed('rosetta') and perms.is_translator(user)

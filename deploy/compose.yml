@@ -1,0 +1,47 @@
+name: saskatoon
+
+services:
+  web:
+    image: ghcr.io/lesfruitsdefendus/saskatoon-ng:${IMAGE_TAG:?set IMAGE_TAG in .env}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./saskatoon.env:/app/saskatoon/.env:ro
+      - media:/app/saskatoon/media
+      - logs:/app/saskatoon/logs
+
+  db:
+    image: mysql:9.7
+    restart: unless-stopped
+    env_file: mysql.env
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      retries: 10
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [web]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - media:/srv/media:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  media:
+  logs:
+  mysql_data:
+  caddy_data:
+  caddy_config:

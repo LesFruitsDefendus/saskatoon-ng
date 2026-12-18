@@ -87,13 +87,18 @@ INSTALLED_APPS = [
     'debug_toolbar',
     'django_extensions',
     'django_quill',
-    'rosetta',
     'phone_field',
     'sortedm2m',
 ]
 
+# Rosetta edits translation files in place, which does not survive a container redeploy.
+ROSETTA_ENABLED = os.getenv('SASKATOON_ROSETTA', 'yes').lower() in ['yes', 'true']
+if ROSETTA_ENABLED:
+    INSTALLED_APPS.append('rosetta')
+
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.locale.LocaleMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -196,12 +201,23 @@ USE_I18N = True
 USE_TZ = True
 
 CSRF_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_SECURE = not DEBUG
+# Trust the scheme set by the reverse proxy (Caddy) that terminates TLS.
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 CSRF_FAILURE_VIEW = 'sitebase.views.handler403_csrf_failue'
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/3.0/howto/static-files/
 STATIC_URL = '/static/'
 STATIC_ROOT = os.path.join(BASE_DIR, 'static')
+
+# Compressed static files served by WhiteNoise in production.
+# TODO: switch to CompressedManifestStaticFilesStorage (cache-busting hashes) once the
+# vendored CSS files stop referencing missing images, which makes collectstatic fail.
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage'},
+}
 
 # user-uploaded files
 MEDIA_URL = '/media/'

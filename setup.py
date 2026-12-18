@@ -58,8 +58,12 @@ setup(
         "types-django-filter>=25.2,<26",
         "chardet>=3.0.2,<6",
         "geopy",
+        "whitenoise>=6,<7",
     ],
     extras_require={
+        'prod': [
+            'gunicorn>=27,<28',
+        ],
         'test': [
             'invoke',
             'pytest',

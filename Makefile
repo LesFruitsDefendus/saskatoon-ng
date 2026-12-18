@@ -1,5 +1,7 @@
 SHELL := /bin/bash
 
+.PHONY: requirements prod-image
+
 run:
 	@python3 saskatoon/manage.py runserver
 
@@ -44,3 +46,12 @@ unittests:
 
 baselines:
 	@tox -e baselines
+
+requirements:
+	@docker run --rm -v "$(CURDIR)":/src -w /src python:3.11-slim-bookworm sh -c '\
+		apt-get update -qq && apt-get install -y -qq build-essential pkg-config default-libmysqlclient-dev >/dev/null && \
+		pip install -q pip-tools && \
+		pip-compile --quiet --extra prod --strip-extras --no-emit-index-url -o requirements/prod.txt setup.py'
+
+prod-image:
+	@docker build -f Dockerfile.prod -t saskatoon:prod .

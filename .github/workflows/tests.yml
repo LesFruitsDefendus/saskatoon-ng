@@ -5,6 +5,7 @@ on:
     branches: [ main, dev, prod ]
   pull_request:
     branches: [ main, dev, prod ]
+  workflow_call:
 
 jobs:
   tests:

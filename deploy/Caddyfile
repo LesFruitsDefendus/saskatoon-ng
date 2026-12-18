@@ -1,0 +1,14 @@
+{$DOMAIN} {
+	encode zstd gzip
+
+	handle_path /media/* {
+		root * /srv/media
+		file_server
+	}
+
+	handle {
+		reverse_proxy web:8000 {
+			lb_try_duration 30s
+		}
+	}
+}
