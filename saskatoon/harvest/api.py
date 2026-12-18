@@ -394,6 +394,17 @@ class StatsView(LoginRequiredMixin, generics.ListAPIView[Harvest]):
         }
 
 
+FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def csv_safe(cells: list[Any]) -> list[Any]:
+    "Prefixes text cells a spreadsheet would run as a formula (CSV injection)"
+    return [
+        f"'{cell}" if isinstance(cell, str) and cell.startswith(FORMULA_PREFIXES) else cell
+        for cell in cells
+    ]
+
+
 class StatsExportView(StatsView):
     """Exports the stats page tables as one stacked CSV"""
 
@@ -411,9 +422,9 @@ class StatsExportView(StatsView):
 
         writer = csv.writer(response)
         for table in (StatsTable(**t) for t in data["tables"]):
-            writer.writerow([table.title])
-            writer.writerow(table.headers)
-            writer.writerows(table.rows)
+            writer.writerow(csv_safe([table.title]))
+            writer.writerow(csv_safe(table.headers))
+            writer.writerows(csv_safe(row) for row in table.rows)
             writer.writerow([])
 
         return response
