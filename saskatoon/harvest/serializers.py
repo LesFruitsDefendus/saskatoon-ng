@@ -1,3 +1,4 @@
+from dataclasses import asdict, dataclass
 from datetime import timedelta
 from itertools import chain
 from typing import Any, Mapping, Optional, TypeVar
@@ -8,6 +9,7 @@ from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 from rest_framework.utils.serializer_helpers import ReturnDict
 from rest_framework_dataclasses.serializers import DataclassSerializer
+from rest_framework_dataclasses.types import Dataclass
 from typeguard import typechecked
 
 from harvest.models import (
@@ -675,7 +677,7 @@ class HarvestDetailSerializer(HarvestSerializer):
         ).data
 
 
-T = TypeVar("T")
+T = TypeVar("T", bound=Dataclass)
 
 
 class WeightField(serializers.DecimalField):
@@ -716,9 +718,39 @@ class PickerStatsRowSerializer(StatsDataclassSerializer[PickerStatsRow]):
         dataclass = PickerStatsRow
 
 
+@dataclass(frozen=True, kw_only=True)
+class StatsTable:
+    key: str
+    title: str
+    headers: list[str]
+    rows: list[list[Any]]
+
+
 class StatsSerializer(serializers.Serializer[Stats]):
     highlights = StatsHighlightsSerializer()
-    fruits = FruitStatsRowSerializer(many=True)
-    neighborhoods = NeighborhoodStatsRowSerializer(many=True)
-    beneficiaries = BeneficiaryStatsRowSerializer(many=True)
-    pickers = PickerStatsRowSerializer(many=True)
+    fruits = FruitStatsRowSerializer(many=True, label=_("Total per Fruit"))
+    neighborhoods = NeighborhoodStatsRowSerializer(many=True, label=_("Total per Borough"))
+    beneficiaries = BeneficiaryStatsRowSerializer(many=True, label=_("Total per Beneficiary"))
+    pickers = PickerStatsRowSerializer(many=True, label=_("Total per Picker"))
+
+    def to_representation(self, instance: Stats) -> dict[str, Any]:
+        data = super().to_representation(instance)
+        data["tables"] = [asdict(table) for table in self.tables(data)]
+        return data
+
+    def tables(self, data: Mapping[str, Any]) -> list[StatsTable]:
+        tables = []
+        for name, field in self.fields.items():
+            if isinstance(field, serializers.ListSerializer) and isinstance(
+                field.child, serializers.Serializer
+            ):
+                columns = field.child.fields
+                tables.append(
+                    StatsTable(
+                        key=name,
+                        title=str(field.label),
+                        headers=[str(column.label) for column in columns.values()],
+                        rows=[[row[column] for column in columns] for row in data[name]],
+                    )
+                )
+        return tables
