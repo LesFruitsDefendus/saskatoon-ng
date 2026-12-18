@@ -215,13 +215,16 @@ class EquipmentFilter(filters.FilterSet):
 
 
 @typechecked
-class StatsFilter(HarvestFilter):
+class StatsFilter(filters.FilterSet):
     "Stats filter"
 
-    class Meta(HarvestFilter.Meta):
+    class Meta:
+        model = Harvest
         fields = ['season']
 
-    @classmethod
-    def get_filters(cls):
-        filters = super().get_filters()
-        return {name: f for name, f in filters.items() if name in cls._meta.fields}  # type: ignore[attr-defined]
+    season = filters.ChoiceFilter(
+        label=_("Season"),
+        field_name='start_date',
+        choices=Harvest.SEASON_CHOICES,
+        lookup_expr='year',
+    )
