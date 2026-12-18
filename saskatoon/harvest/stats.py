@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+
 from django.db.models import Count, F, Q, QuerySet, Sum
 
 from harvest.models import (
@@ -11,6 +13,45 @@ from member.models import Organization, Person
 WEIGHT = Sum("total_in_lb")
 
 
+@dataclass(frozen=True, kw_only=True)
+class StatsHighlights:
+    total_harvests: int
+    total_pickers: int
+    total_beneficiaries: int
+    total_weight: float
+
+
+@dataclass(frozen=True, kw_only=True)
+class WeightStatsRow:
+    harvests: int
+    weight: float
+
+
+@dataclass(frozen=True, kw_only=True)
+class FruitStatsRow(WeightStatsRow):
+    fruit_name: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class NeighborhoodStatsRow(WeightStatsRow):
+    borough: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class BeneficiaryStatsRow(WeightStatsRow):
+    beneficiary: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class PickerStatsRow:
+    picker: str
+    as_leader: int
+    requests: int
+    accepted: int
+    as_recipient: int
+    weight: float
+
+
 class Stats:
     def __init__(self, harvests: QuerySet[Harvest], lang: str = "fr"):
         self.harvests = harvests
@@ -18,18 +59,18 @@ class Stats:
         self.lang = lang
 
     @property
-    def highlights(self):
-        return {
-            "total_harvests": self.harvests.count(),
-            "total_weight": self.yields.aggregate(w=WEIGHT)["w"] or 0,
-            "total_pickers": self.yields.values("recipient").distinct().count(),
-            "total_beneficiaries": Organization.objects.filter(
+    def highlights(self) -> StatsHighlights:
+        return StatsHighlights(
+            total_harvests=self.harvests.count(),
+            total_weight=self.yields.aggregate(w=WEIGHT)["w"] or 0.0,
+            total_pickers=self.yields.values("recipient").distinct().count(),
+            total_beneficiaries=Organization.objects.filter(
                 pk__in=self.yields.values("recipient")
             ).count(),
-        }
+        )
 
     @property
-    def fruits(self):
+    def fruits(self) -> list[FruitStatsRow]:
         weights = {
             r["tree"]: r["weight"]
             for r in self.yields.values("tree").annotate(weight=WEIGHT).order_by()
@@ -37,16 +78,16 @@ class Stats:
         # harvests whose trees include the fruit, yielded or not
         counts = dict(self.harvests.values_list("trees").annotate(n=Count("id")).order_by())
         return [
-            {
-                "fruit_name": tree.get_fruit_name(self.lang),
-                "harvests": counts.get(tree.pk, 0),
-                "weight": weights[tree.pk],
-            }
+            FruitStatsRow(
+                fruit_name=tree.get_fruit_name(self.lang),
+                harvests=counts.get(tree.pk, 0),
+                weight=weights[tree.pk],
+            )
             for tree in TreeType.objects.filter(pk__in=list(weights))
         ]
 
     @property
-    def neighborhoods(self):
+    def neighborhoods(self) -> list[NeighborhoodStatsRow]:
         rows = (
             self.yields.filter(harvest__property__neighborhood__isnull=False)
             .values(borough=F("harvest__property__neighborhood__name"))
@@ -59,10 +100,17 @@ class Stats:
             .annotate(n=Count("id"))
             .order_by()
         )
-        return [{**r, "harvests": counts.get(r["borough"], 0)} for r in rows]
+        return [
+            NeighborhoodStatsRow(
+                borough=r["borough"],
+                harvests=counts.get(r["borough"], 0),
+                weight=r["weight"],
+            )
+            for r in rows
+        ]
 
     @property
-    def beneficiaries(self):
+    def beneficiaries(self) -> list[BeneficiaryStatsRow]:
         rows = {
             r["recipient"]: r
             for r in self.yields.filter(recipient__organization__is_beneficiary=True)
@@ -72,16 +120,16 @@ class Stats:
             .order_by()
         }
         return [
-            {
-                "beneficiary": org,
-                "harvests": rows[org.pk]["harvests"],
-                "weight": rows[org.pk]["weight"],
-            }
+            BeneficiaryStatsRow(
+                beneficiary=str(org),
+                harvests=rows[org.pk]["harvests"],
+                weight=rows[org.pk]["weight"],
+            )
             for org in Organization.objects.filter(pk__in=list(rows))
         ]
 
     @property
-    def pickers(self):
+    def pickers(self) -> list[PickerStatsRow]:
         received = {
             r["recipient"]: r
             for r in self.yields.filter(recipient__person__isnull=False)
@@ -107,13 +155,13 @@ class Stats:
             .order_by()
         }
         return [
-            {
-                "picker": p,
-                "as_leader": led.get(p.pk, 0),
-                "requests": rfps.get(p.pk, {}).get("requests", 0),
-                "accepted": rfps.get(p.pk, {}).get("accepted", 0),
-                "as_recipient": received[p.pk]["as_recipient"],
-                "weight": received[p.pk]["weight"],
-            }
+            PickerStatsRow(
+                picker=str(p),
+                as_leader=led.get(p.pk, 0),
+                requests=rfps.get(p.pk, {}).get("requests", 0),
+                accepted=rfps.get(p.pk, {}).get("accepted", 0),
+                as_recipient=received[p.pk]["as_recipient"],
+                weight=received[p.pk]["weight"],
+            )
             for p in Person.objects.filter(pk__in=ids).order_by("first_name")
         ]

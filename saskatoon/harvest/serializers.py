@@ -1,11 +1,12 @@
 from datetime import timedelta
 from itertools import chain
-from typing import Any, Dict, Mapping, Optional
+from typing import Any, Mapping, Optional, TypeVar
 
 from django.db.models import Value
 from django.utils import timezone as tz
 from rest_framework import serializers
 from rest_framework.utils.serializer_helpers import ReturnDict
+from rest_framework_dataclasses.serializers import DataclassSerializer
 from typeguard import typechecked
 
 from harvest.models import (
@@ -19,7 +20,15 @@ from harvest.models import (
     RequestForParticipation as RFP,
     TreeType,
 )
-from harvest.stats import Stats
+from harvest.stats import (
+    BeneficiaryStatsRow,
+    FruitStatsRow,
+    NeighborhoodStatsRow,
+    PickerStatsRow,
+    Stats,
+    StatsHighlights,
+    WeightStatsRow,
+)
 from harvest.utils import buffer_reservation_time, similar_properties
 from member.models import Actor, Organization
 from member.serializers import (
@@ -666,41 +675,44 @@ class HarvestDetailSerializer(HarvestSerializer):
         ).data
 
 
+W = TypeVar("W", bound=WeightStatsRow)
+
+
 def weight_field() -> serializers.DecimalField:
     return serializers.DecimalField(coerce_to_string=False, max_digits=10, decimal_places=2)
 
 
-class StatsHighlightsSerializer(serializers.Serializer[Dict[str, Any]]):
-    total_harvests = serializers.IntegerField()
-    total_pickers = serializers.IntegerField()
-    total_beneficiaries = serializers.IntegerField()
+class StatsHighlightsSerializer(DataclassSerializer[StatsHighlights]):
     total_weight = weight_field()
 
+    class Meta:
+        dataclass = StatsHighlights
 
-class WeightStatsRowSerializer(serializers.Serializer[Dict[str, Any]]):
-    harvests = serializers.IntegerField()
+
+class WeightStatsRowSerializer(DataclassSerializer[W]):
     weight = weight_field()
 
 
-class FruitStatsRowSerializer(WeightStatsRowSerializer):
-    fruit_name = serializers.CharField()
+class FruitStatsRowSerializer(WeightStatsRowSerializer[FruitStatsRow]):
+    class Meta:
+        dataclass = FruitStatsRow
 
 
-class NeighborhoodStatsRowSerializer(WeightStatsRowSerializer):
-    borough = serializers.CharField()
+class NeighborhoodStatsRowSerializer(WeightStatsRowSerializer[NeighborhoodStatsRow]):
+    class Meta:
+        dataclass = NeighborhoodStatsRow
 
 
-class BeneficiaryStatsRowSerializer(WeightStatsRowSerializer):
-    beneficiary = serializers.CharField()
+class BeneficiaryStatsRowSerializer(WeightStatsRowSerializer[BeneficiaryStatsRow]):
+    class Meta:
+        dataclass = BeneficiaryStatsRow
 
 
-class PickerStatsRowSerializer(serializers.Serializer[Dict[str, Any]]):
-    picker = serializers.CharField()
-    as_leader = serializers.IntegerField()
-    requests = serializers.IntegerField()
-    accepted = serializers.IntegerField()
-    as_recipient = serializers.IntegerField()
+class PickerStatsRowSerializer(DataclassSerializer[PickerStatsRow]):
     weight = weight_field()
+
+    class Meta:
+        dataclass = PickerStatsRow
 
 
 class StatsSerializer(serializers.Serializer[Stats]):

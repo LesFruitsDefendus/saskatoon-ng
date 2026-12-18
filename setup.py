@@ -30,6 +30,7 @@ setup(
         "cssbeautifier",
         "Django>=5.2.20,<5.3",
         "djangorestframework>=3.18,<4",
+        "djangorestframework-dataclasses>=1.4,<2",
         "django-autocomplete-light>=5.0,<6",
         "django-filter>=25.2,<26",
         "django-crequest>=2018.5.11,<2019",
