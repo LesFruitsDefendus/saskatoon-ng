@@ -684,7 +684,7 @@ class WeightField(serializers.DecimalField):
     "Weights (float lbs) rounded to 2 decimals"
 
     def __init__(self, **kwargs: Any) -> None:
-        super().__init__(coerce_to_string=False, max_digits=10, decimal_places=2, **kwargs)
+        super().__init__(coerce_to_string=False, max_digits=None, decimal_places=2, **kwargs)
 
 
 class StatsDataclassSerializer(DataclassSerializer[T]):
