@@ -15,11 +15,6 @@ urlpatterns = [
         name="terms_conditions",
     ),
     path("privacy_policy/", views.PrivacyPolicyView.as_view(), name="privacy_policy"),
-    path(
-        "volunteer_waiver/",
-        views.VolunteerWaiverPDFView.as_view(),
-        name="volunteer-waiver",
-    ),
     path("reset_password/", auth_views.PasswordResetView.as_view(), name="reset_password"),
     path(
         "reset_password_sent/",
