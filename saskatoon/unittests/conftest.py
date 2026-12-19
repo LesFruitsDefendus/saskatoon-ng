@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
-from django.utils import timezone
+from django.utils import timezone, translation
 
 FIXTURE_PATH = Path(__file__).parent.parent.parent.joinpath('saskatoon/fixtures')
 FIXTURE_SEQUENCE = [
@@ -57,3 +57,10 @@ def client_core_user(client):
     user.add_role('core')
     client.force_login(user)
     return client
+
+
+@pytest.fixture(autouse=True)
+def english(settings):
+    settings.LANGUAGE_CODE = 'en'
+    with translation.override('en'):
+        yield
