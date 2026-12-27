@@ -9,7 +9,7 @@ from typing import Optional
 from crequest.middleware import CrequestMiddleware
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator
-from django.db import models
+from django.db import models, transaction
 from django.db.models.signals import pre_save
 from django.dispatch import receiver
 from django.utils import timezone as tz
@@ -576,6 +576,8 @@ class Harvest(models.Model):
     CAN_MAKE_RESERVATION_STATUSES = [Status.READY, Status.SCHEDULED]
     CAN_HAVE_RESERVATION_STATUSES = CAN_MAKE_RESERVATION_STATUSES + [Status.SUCCEEDED]
 
+    SCHEDULE_CONFLICT_MESSAGE = _("Another harvest is scheduled at this property at this time.")
+
     CANNOT_MAKE_RESERVATION_MESSAGE = _(
         "Equipment can only be reserved for harvests marked as Scheduled or Ready"
     )
@@ -665,6 +667,33 @@ class Harvest(models.Model):
     def get_status_choices():
         """Pending status is no longer used"""
         return [s for s in Harvest.Status.choices if s[0] != Harvest.Status.PENDING]
+
+    def has_schedule_conflict(self, status: str) -> bool:
+        # Orphan and adopted harvests can span a tree's entire ripening period.
+        if status not in self.PUBLISHABLE_STATUSES or self.property_id is None:
+            return False
+        if self.start_date is None or self.end_date is None or self.start_date >= self.end_date:
+            return False
+
+        # Serialize bookings on the property even when it has no visits to lock yet.
+        if transaction.get_connection().in_atomic_block:
+            Property.objects.select_for_update().filter(pk=self.property_id).exists()
+
+        return (
+            Harvest.objects.filter(
+                property_id=self.property_id,
+                status__in=self.PUBLISHABLE_STATUSES,
+                start_date__lt=self.end_date,
+                end_date__gt=self.start_date,
+            )
+            .exclude(pk=self.pk)
+            .exists()
+        )
+
+    def clean(self) -> None:
+        super().clean()
+        if self.has_schedule_conflict(self.status):
+            raise ValidationError(self.SCHEDULE_CONFLICT_MESSAGE, code='overlapping_harvest')
 
     def get_total_distribution(self) -> Optional[float]:
         if not self.yields.exists():
