@@ -817,6 +817,10 @@ msgstr "Réussie"
 msgid "Cancelled"
 msgstr "Annulée"
 
+#: harvest/models.py:579
+msgid "Another harvest is scheduled at this property at this time."
+msgstr "Une autre récolte est déjà prévue à cette heure sur cette propriété."
+
 #: harvest/models.py:580
 msgid ""
 "Equipment can only be reserved for harvests marked as Scheduled or Ready"

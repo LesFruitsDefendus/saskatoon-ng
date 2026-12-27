@@ -11,11 +11,13 @@ from django.contrib.auth.mixins import (
     UserPassesTestMixin,
 )
 from django.contrib.messages.views import SuccessMessageMixin
+from django.db import transaction
 from django.forms import ModelForm
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone as tz
+from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import CreateView, DeleteView, TemplateView, UpdateView, View
 from django_stubs_ext import StrOrPromise
@@ -169,6 +171,7 @@ class PropertyUpdateView(
         return reverse_lazy('property-detail', kwargs={'pk': self.object.pk})
 
 
+@method_decorator(transaction.atomic, name='post')
 class HarvestCreateView(
     PermissionRequiredMixin,
     SuccessMessageMixin[HarvestForm],
@@ -217,6 +220,7 @@ class HarvestCreateView(
         return reverse_lazy('harvest-detail', kwargs={'pk': self.object.pk})
 
 
+@method_decorator(transaction.atomic, name='post')
 class HarvestUpdateView(
     PermissionRequiredMixin,
     SuccessMessageMixin[HarvestForm],
@@ -589,6 +593,7 @@ def harvest_adopt(request, id):
 
 
 @login_required
+@transaction.atomic
 def harvest_status_change(request, id):
     """
     Changes harvest status from the harvest detail dropdown menu
@@ -639,6 +644,8 @@ def harvest_status_change(request, id):
             request,
             _("Please complete fruit distribution before marking the harvest as succeeded."),
         )
+    elif harvest.has_schedule_conflict(request_status):
+        messages.error(request, Harvest.SCHEDULE_CONFLICT_MESSAGE)
     else:
         harvest.status = request_status
         harvest.save()
